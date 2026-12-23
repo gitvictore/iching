@@ -9,6 +9,18 @@
   "solid": "solid (yang)",
   "broken": "yielding (yin)",
   "drawing": "Hexagram {n}, {title}. From the bottom:",
+  "ordinals": ["first", "second", "third", "fourth", "fifth", "sixth"],
+  "focus": {
+    "none": "No lines are changing: read the judgment.",
+    "one": "★ Only the {line} line is changing: focus on that.",
+    "two": "★ {Line} line. Two lines are changing: read both, and let the upper one lead.",
+    "three": "★ Three lines are changing: read the judgments of both hexagrams, and let {n}, {title}, lead.",
+    "four": "★ {Line} line of the resulting hexagram. Four lines are changing: read the two lines that don’t change, in the resulting hexagram, and let the lower one lead.",
+    "five": "★ {Line} line of the resulting hexagram. Five lines are changing: read the one line that doesn’t change, in the resulting hexagram.",
+    "allLines": "★ All lines. Every line is changing: read the extra “All lines” text.",
+    "all": "Every line is changing: read the judgment of the resulting hexagram."
+  },
+  "leads": "leads",
   "resulting": "Resulting hexagram",
   "resultingNote": "This is the hexagram your changing lines lead to. Read it as background, a direction things may lean, not as a second answer. The main hexagram and its changing lines carry the reading.",
   "resultingLeads": "This time the changing lines point here: this hexagram leads. Give it the most weight. The main hexagram shows where things stand now.",

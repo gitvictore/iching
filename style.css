@@ -126,6 +126,7 @@ dialog nav a{padding-block:11px;font-size:16px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 mark em,em mark{color:color-mix(in srgb,var(--orange) 62%,var(--ink))}
 mark strong,strong mark{color:color-mix(in srgb,var(--purple) 72%,var(--ink))}
+h1 .star,.result>summary h2 .star{display:inline;margin:0;font-size:.72em;color:var(--gold)}
 #lock{display:none;min-height:100vh;min-height:100dvh;place-items:center;padding:24px}
 .locked #lock{display:grid}
 .locked>body>:not(#lock){display:none}

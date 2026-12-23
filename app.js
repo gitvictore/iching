@@ -1,5 +1,5 @@
 // Draws one reading. `reading` comes from buildReading(), `t` from i18n/<lang>.json, `defs` from i18n/definitions.<lang>.json.
-import { render } from './md.js?v=mxznzsn5';
+import { render } from './md.js?v=mxzo35dx';
 
 // Listeners belong to the reading on screen and go away when the next one is drawn.
 let life = new AbortController();
@@ -51,9 +51,15 @@ function finish(toc, t, defs, opts) {
   });
 }
 
+// The focus note, such as "★ Only the fifth line is changing: focus on that."
+export function focusNote({ focus, primary, result }, t) {
+  const lead = focus.lead === 'result' ? result : primary, line = t.ordinals[focus.line - 1] || '';
+  return (t.focus[focus.say] || '').replace(/\{(\w+)\}/g, (_, k) => ({ line, Line: line.charAt(0).toUpperCase() + line.slice(1), n: lead.n, title: lead.title })[k]);
+}
+
 export function show(reading, t, defs, opts = {}) {
   bare(t);
-  const { primary, result, values, focus } = reading;
+  const { primary, result, values, focus } = reading, star = ` <span class="star" role="img" aria-label="${esc(t.leads)}">★</span>`;
   const spoken = (h, vals) => t.drawing.replace('{n}', h.n).replace('{title}', h.title) + ' ' +
     vals.map((v) => (v % 2 ? t.solid : t.broken) + (v === 6 || v === 9 ? `, ${t.changing}` : '')).join('; ') + '.';
   const [, han = '', pinyin = ''] = primary.line.match(/· ([\u3400-\u9fff]+) .*?\*\* \((.+)\)$/) || [];
@@ -61,8 +67,8 @@ export function show(reading, t, defs, opts = {}) {
   $('header b').innerHTML = `<a href="#/">${esc(t.site)}</a><span>${esc(reading.cast)}</span>`;
   const asked = [opts.question && t.yourQuestion, opts.when].filter(Boolean).join(' · ');
   $('.hero').innerHTML = (asked ? `<p class="question"><b>${esc(asked)}</b>${esc(opts.question || '')}</p>` : '') + hexagram(values, typeof focus.star === 'number' ? focus.star : null, spoken(primary, values)) +
-    `<div><span class="han" lang="zh" aria-hidden="true">${han}</span><h1 id="top"><span>${primary.n}</span>${esc(primary.title)}</h1>${pinyin ? `<p class="pinyin">${esc(pinyin)}</p>` : ''}</div>` +
-    (focus.note ? `<p class="focus">${esc(focus.note).replace(/^★/, '<span class="star">★</span>')}</p>` : '');
+    `<div><span class="han" lang="zh" aria-hidden="true">${han}</span><h1 id="top"><span>${primary.n}</span>${esc(primary.title)}${focus.lead === 'cast' ? star : ''}</h1>${pinyin ? `<p class="pinyin">${esc(pinyin)}</p>` : ''}</div>` +
+    `<p class="focus">${esc(focusNote(reading, t)).replace(/^★/, '<span class="star">★</span>')}</p>`;
 
   const main = render(reading.main, 'm');
   const whole = (h) => (opts.whole ? `<p class="whole"><a href="${opts.whole(h.n)}">${esc(t.whole.replace('{name}', `${h.n} · ${h.title}`))}</a></p>` : '');
@@ -72,7 +78,7 @@ export function show(reading, t, defs, opts = {}) {
   if (result) {
     const r = render(result.text, 'r', 1), bits = [...result.bits].map((b) => (b === '1' ? 7 : 8));
     $('#result').innerHTML = `<details class="result${reading.leads ? ' leads" open' : '"'}><summary>${hexagram(bits, focus.resultStar || null, spoken(result, bits))}
-      <h2 id="result-title"><span>${esc(t.resulting)}</span>${result.n} · ${esc(result.title)}</h2>
+      <h2 id="result-title"><span>${esc(t.resulting)}</span>${result.n} · ${esc(result.title)}${focus.lead === 'result' ? star : ''}</h2>
       <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
       <p>${esc(reading.leads ? t.resultingLeads : reading.both ? t.resultingBoth : t.resultingNote)}</p></summary><div class="body">${r.html}${whole(result)}</div></details>`;
     toc.push({ id: 'result-title', text: `${result.n} · ${result.title}`, depth: 0 });

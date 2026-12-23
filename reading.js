@@ -1,5 +1,5 @@
 // The reading rules, ported from the Obsidian "I Ching Consult" template. `read(path)` returns a note's markdown or null.
-// Difference from the template: one changing line also gets the star and a focus note.
+// The words of the focus notes are the template's, kept in the language file.
 const SETTINGS = {
   walkerPath: (n) => `Walker/Walker ${pad(n)}.md`,
   reiflerPath: (n) => `Reifler/Reifler ${pad(n)}.md`,
@@ -25,7 +25,7 @@ const SETTINGS = {
   resultingHatcherQuotations: false,     // also add them for the resulting hexagram
   // DeKorne, after Hatcher (main hexagram only):
   dekorne: true,                         // false = leave DeKorne out
-  dekorneSummary: true,                  // his two-line summary of the hexagram ("Judgment: …" / "The Superior Man …")
+  dekorneSummary: true,                  // his short summary of the hexagram ("Judgment: …" / "The Superior Man …" / "The Image …")
   dekorneEssay: 'link',                  // true = his whole Notes and Paraphrases essay; 'link' = the two-line summary plus a link to the essay; false = summary only
   dekorneLineNotes: true,                // his notes for each changing line: Siu, Wing, Editor, the quotation, A/B/C
   // Focus marks (★) follow Zhu Xi's rules for which line to weigh most:
@@ -102,24 +102,19 @@ export function castFromValues(values) {               // [bottom..top] of 6/7/8
   const changing = values.map((v, i) => (v === 6 || v === 9 ? i + 1 : 0)).filter(Boolean);
   return [hex, ...changing].join('.');
 }
+// Which text to weigh most (★), and `say`: the note's name in the language file's "focus" list, with the line it speaks of.
 function focusPlan(hex, lines) {
   const n = lines.length;
   const still = [1, 2, 3, 4, 5, 6].filter((k) => !lines.includes(k));
-  const ord = (k) => ORD[k - 1].toLowerCase();
-  const all = lines.map(ord).join(', ').replace(/, (\w+)$/, n > 2 ? ', and $1' : ' and $1');           // "first, second, and fifth"
-  const All = all.charAt(0).toUpperCase() + all.slice(1);
   switch (n) {
-    case 0: return { note: 'No lines are changing. Read the judgment.' };
-    case 1: return { star: lines[0], note: `★ ${All} line is changing. Read it first.` };
-    case 2: return { star: lines[1], note: `★ ${All} lines are changing. Read both, and let the ${ord(lines[1])} lead.` };
-    case 3: return { note: `${All} lines are changing. Read the judgments of both hexagrams, and let ${lines.includes(1) ? 'this one' : 'the resulting hexagram'} lead.` };
-    case 4: return { resultStar: still[0], resultLines: still,
-      note: `★ Four lines are changing. In the resulting hexagram, read the two lines that stayed the same, ${ord(still[0])} and ${ord(still[1])}, and let the ${ord(still[0])} lead.` };
-    case 5: return { resultStar: still[0], resultLines: still,
-      note: `★ Five lines are changing. In the resulting hexagram, read the one line that stayed the same, the ${ord(still[0])}.` };
-    default: return hex <= 2
-      ? { star: 'ALL', note: '★ Every line is changing. Read the extra “All lines” text.' }
-      : { note: 'Every line is changing. Read the judgment of the resulting hexagram.' };
+    case 0: return { say: 'none' };
+    case 1: return { star: lines[0], say: 'one', line: lines[0] };
+    case 2: return { star: lines[1], say: 'two', line: lines[1] };
+    // Zhu Xi gives the lead to the cast hexagram when line 1 is among the three, and otherwise to the resulting one
+    case 3: return { lead: lines.includes(1) ? 'cast' : 'result', say: 'three' };
+    case 4: return { resultStar: still[0], resultLines: still, say: 'four', line: still[0] };
+    case 5: return { resultStar: still[0], resultLines: still, say: 'five', line: still[0] };
+    default: return hex <= 2 ? { star: 'ALL', say: 'allLines' } : { say: 'all' };
   }
 }
 
@@ -254,7 +249,7 @@ function dekorneBlock(md, lines, allSix, star = null) {
   const notes = section(md, 'Notes and Paraphrases', 4);
   if (notes && SETTINGS.dekorneEssay === true) out.push('#### Notes and Paraphrases\n' + notes);
   else if (notes && (SETTINGS.dekorneSummary || SETTINGS.dekorneEssay === 'link')) {
-    const keep = notes.split(/\n\s*\n/).filter((p) => /^(?:==\S+?)?\*\*(?:Judgment:|The Superior Man)/u.test(p.trim()));
+    const keep = notes.split(/\n\s*\n/).filter((p) => /^(?:==\S+?)?\*\*(?:Judgment:|The Superior Man|The Image\b)/iu.test(p.trim()));
     const link = SETTINGS.dekorneEssay === 'link' ? `\n\n[[${SETTINGS.dekornePath(+((md.match(/^hexagram:\s*(\d+)/m) || [])[1])).replace(/\.md$/, '')}#Notes and Paraphrases|→ DeKorne’s full note]]` : '';
     if (keep.length || link) out.push('#### Summary\n' + keep.join('\n\n') + link);
   }
@@ -334,7 +329,7 @@ export async function buildReading(castText, read, given = null) {
       (SETTINGS.resultingHatcherQuotations && quotations(h2) ? '\n' + quotations(h2) : ''));
     if (!h2 && SETTINGS.resultingHatcherParts.length) out.push(`### Hatcher\n*${SETTINGS.hatcherPath(result)} could not be read.*`);
     const d2 = SETTINGS.dekorne && SETTINGS.resultingDekorneJudgment ? await read(SETTINGS.dekornePath(result)) : null;
-    const dj = d2 && (d2.match(/^(?:==\S+?)?\*\*Judgment:\*\*.*$/mu) || [])[0];
+    const dj = d2 && (d2.match(/^(?:==\S+?)?\*\*Judgment:.*$/mu) || [])[0];
     if (dj) out.push(`### DeKorne\n${nameLine(d2, result)}\n${dj}`);
   }
   const tidy = (s) => s.replace(/\n{3,}/g, '\n\n').trim();
