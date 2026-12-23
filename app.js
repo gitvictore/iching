@@ -6,21 +6,29 @@ let life = new AbortController();
 const on = (el, type, fn, opts) => el.addEventListener(type, fn, { ...opts, signal: life.signal });
 
 const $ = (s, el = document) => el.querySelector(s);
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 
-function hexagram(values, star, label) {
-  const marked = values.some((v) => v === 6 || v === 9) || star;
+// `values` run from the bottom up: 6 to 9, or 0 for a line not cast yet
+export function hexagram(values, star, label, room = false) {
+  const marked = room || values.some((v) => v === 6 || v === 9) || star;
   let o = '';
   values.forEach((v, i) => {
     const y = (5 - i) * 21 + 4;
-    o += v === 7 || v === 9 ? `<rect class="bar" x="0" y="${y}" width="132" height="13" rx="2.5"/>`
+    o += !v ? `<rect class="bar empty" x="0.5" y="${y + 0.5}" width="131" height="12" rx="2.5"/>` : v === 7 || v === 9 ? `<rect class="bar" x="0" y="${y}" width="132" height="13" rx="2.5"/>`
       : `<rect class="bar" x="0" y="${y}" width="57" height="13" rx="2.5"/><rect class="bar" x="75" y="${y}" width="57" height="13" rx="2.5"/>`;
     if (v === 9) o += `<circle class="mark" cx="150" cy="${y + 6.5}" r="5.6"/>`;
     if (v === 6) o += `<path class="mark" d="M145 ${y + 1.5}l10 10m0-10l-10 10"/>`;
     if (star === i + 1) o += `<text class="hex-star" x="${v === 6 || v === 9 ? 163 : 142}" y="${y + 12.5}">★</text>`;
   });
   return `<svg class="hexagram" viewBox="0 0 ${marked ? 182 : 132} 126" role="img" aria-label="${esc(label)}">${o}</svg>`;
+}
+
+// The header alone, for pages that aren't a reading
+export function bare(t) {
+  life.abort(); life = new AbortController();
+  $('#tip').hidden = true;
+  controls(t);
 }
 
 export function show(reading, t, defs, opts = {}) {
@@ -30,8 +38,8 @@ export function show(reading, t, defs, opts = {}) {
     vals.map((v) => (v % 2 ? t.solid : t.broken) + (v === 6 || v === 9 ? `, ${t.changing}` : '')).join('; ') + '.';
   const [, han = '', pinyin = ''] = primary.line.match(/· ([\u3400-\u9fff]+) .*?\*\* \((.+)\)$/) || [];
 
-  $('header b').innerHTML = `${esc(t.site)}<span>${esc(reading.cast)}</span>`;
-  $('.hero').innerHTML = hexagram(values, typeof focus.star === 'number' ? focus.star : null, spoken(primary, values)) +
+  $('header b').innerHTML = `<a href="#/">${esc(t.site)}</a><span>${esc(reading.cast)}</span>`;
+  $('.hero').innerHTML = (opts.question ? `<p class="question"><b>${esc(t.yourQuestion)}</b>${esc(opts.question)}</p>` : '') + hexagram(values, typeof focus.star === 'number' ? focus.star : null, spoken(primary, values)) +
     `<div><span class="han" lang="zh" aria-hidden="true">${han}</span><h1 id="top"><span>${primary.n}</span>${esc(primary.title)}</h1>${pinyin ? `<p class="pinyin">${esc(pinyin)}</p>` : ''}</div>` +
     (focus.note ? `<p class="focus">${esc(focus.note).replace(/^★/, '<span class="star">★</span>')}</p>` : '');
 

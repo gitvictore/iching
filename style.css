@@ -141,3 +141,55 @@ mark strong,strong mark{color:color-mix(in srgb,var(--purple) 72%,var(--ink))}
 #lock-note{margin:0;min-height:3.3em;color:var(--red)}
 footer{max-width:680px;margin:0 auto;padding:0 20px 48px;text-align:center}
 footer button{min-height:44px;color:var(--soft);font-size:15px;text-decoration:underline;text-underline-offset:3px}
+#cast{max-width:460px;margin:0 auto;padding:34px 20px 40px;text-align:center}
+#cast[hidden]{display:none}
+.casting .wrap,.casting #hl,.casting #toc{display:none}
+#cast h1{font-size:33px;outline:none}
+#cast .lead{color:var(--soft);margin:8px 0 26px}
+.ask{display:block;text-align:left;margin-bottom:26px}
+.ask span,.typed label{display:block;font-weight:550;margin-bottom:6px}
+.ask small{display:block;font-size:14px;color:var(--soft);margin-top:4px}
+.ask textarea,#typed{font:inherit;width:100%;padding:11px 14px;border-radius:10px;border:1px solid var(--soft);background:var(--bg);color:var(--ink);resize:vertical}
+.modes{display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--panel);margin-bottom:28px}
+.modes button{flex:1;min-height:44px;border-radius:9px;color:var(--soft)}
+.modes button[aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:600;box-shadow:0 1px 4px light-dark(#0002,#0008)}
+#cast .figure svg{width:210px;height:auto;display:block;margin:0 auto;position:relative;left:26px}
+.bar.empty{fill:none;stroke:currentColor;stroke-opacity:.35;stroke-dasharray:3 4}
+#cast .name{font-size:22px;font-weight:650;margin:16px 0 0}
+#cast .name:empty{display:none}
+.coins{display:flex;gap:16px;justify-content:center;perspective:700px;margin:28px 0 14px}
+.coins[hidden]{display:none}
+.coin{position:relative;width:92px;height:92px;padding:0;border-radius:50%;transform-style:preserve-3d;transition:transform .85s cubic-bezier(.2,.7,.25,1);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.coin:focus-visible{border-radius:50%}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.face.t{transform:rotateY(180deg)}
+.face svg{width:100%;height:100%;display:block}
+.face .metal{fill:#d3a243}.face.t .metal{fill:#a9793a}
+.face .rim{fill:none;stroke:#5e4015;stroke-opacity:.55;stroke-width:2}
+.face text{font:17px var(--han);text-anchor:middle;fill:#3f2a0b}
+.face.t text{fill:#2a1a04}
+#cast .say{min-height:3.3em;margin:0 0 10px;color:var(--soft)}
+#cast .say b{color:var(--ink);font-weight:600}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;min-height:50px}
+.row button,.typed button{min-height:48px;padding:0 20px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
+.row .main{background:light-dark(#4257d6,#a3b1ff);border-color:transparent;color:light-dark(#fff,#1b1c20);font-weight:600}
+.typed{margin-top:40px;padding-top:26px;border-top:1px solid var(--line);text-align:left}
+.typed div{display:flex;gap:10px}
+.typed input{flex:1}
+.typed p{font-size:14px;color:var(--soft);margin:6px 0 0}
+.typed p.wrong{color:var(--red)}
+.question{grid-column:1/-1;margin:0;color:var(--soft);overflow-wrap:anywhere;white-space:pre-line}
+.question b{display:block;font-size:14px;font-weight:550}
+header b a{color:inherit;text-decoration:none}
+
+@media(max-width:600px){
+ #cast{padding-top:20px}
+ #cast h1{font-size:28px}
+ #cast .lead{margin:4px 0 16px}
+ .ask{margin-bottom:16px}
+ .modes{margin-bottom:18px}
+ #cast .figure svg{width:164px;left:20px}
+ .coins{margin:18px 0 10px}
+ .coin{width:80px;height:80px}
+}
+#cast .name:not(:empty)~.say{min-height:0;margin-bottom:14px}

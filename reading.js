@@ -37,7 +37,7 @@ const SETTINGS = {
 
 const ORD = ['FIRST', 'SECOND', 'THIRD', 'FOURTH', 'FIFTH', 'SIXTH'];
 // Walker's short title for note names ("Waiting (Nourishment)" -> "Waiting"); "Reading" if the note is missing
-async function walkerTitle(n, read) {
+export async function walkerTitle(n, read) {
   const md = await read(SETTINGS.walkerPath(n));
   const m = md && md.match(/^walker_title:\s*"?(.*?)"?\s*$/m);
   const t = m ? m[1].replace(/\s*\(.*?\)\s*/g, ' ').replace(/[\\/:#^\[\]|]/g, '').trim() : '';

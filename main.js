@@ -1,14 +1,14 @@
-// Starts the site: asks for the password, then shows the reading named in the address, such as #/39.5
-import { show } from './app.js';
+// Starts the site: asks for the password, then shows the casting page, or the reading named in the address, such as #/39.5
+import { bare, show, esc } from './app.js';
+import { showCast } from './cast.js';
 import { buildReading } from './reading.js';
 import { makeKey, openVault, remembered, remember, forget } from './vault.js';
 
 const $ = (s) => document.querySelector(s);
-const FIRST = '39.5';                                   // shown until the casting page exists
 const get = async (path, opts) => { const r = await fetch(path, opts); if (!r.ok) throw new Error(`${path}: ${r.status}`); return r; };
 const t = await (await get('i18n/en.json')).json();
 const form = $('#lock form'), field = $('#password'), note = $('#lock-note'), button = $('#lock button');
-let vault;
+let vault, asked = null;                                // the question of the cast just made: never in the address
 
 $('#lock h1').textContent = t.site;
 $('#lock label[for=password]').textContent = t.lock.password;
@@ -25,16 +25,26 @@ async function unlock(key) {
 
 async function route() {
   if (!vault) return;
-  const cast = decodeURIComponent(location.hash.replace(/^#\/?/, '')) || FIRST;
+  const cast = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
+  if (!cast) { castPage(); return; }
   try {
     const reading = await buildReading(cast, vault.read);
-    show(reading, t, vault.index.definitions, { draft: vault.index.draft });
+    show(reading, t, vault.index.definitions, { draft: vault.index.draft, question: asked && asked.cast === reading.cast ? asked.question : '' });
+    document.documentElement.classList.remove('casting'); $('#cast').hidden = true;
     document.title = `${reading.cast} · ${t.site}`;
     scrollTo({ top: 0, behavior: 'instant' });
   } catch (e) {
     console.error(e);
     $('#toast').textContent = e instanceof TypeError || /\.bin/.test(e.message) ? t.lock.offline : t.lock.badLink;
   }
+}
+function castPage() {
+  document.documentElement.classList.add('casting');
+  $('#cast').hidden = false; $('header b').innerHTML = `<a href="#/">${esc(t.site)}</a>`;
+  document.title = t.site;
+  bare(t);
+  showCast($('#cast'), t, vault.index.titles, (to, question) => { asked = { cast: to, question }; if (location.hash === `#/${to}`) route(); else location.hash = `#/${to}`; });
+  scrollTo({ top: 0, behavior: 'instant' });
 }
 addEventListener('hashchange', route);
 
