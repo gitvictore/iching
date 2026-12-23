@@ -1,5 +1,5 @@
 // Draws one reading. `reading` comes from buildReading(), `t` from i18n/<lang>.json, `defs` from i18n/definitions.<lang>.json.
-import { render } from './md.js?v=mxzvjix4';
+import { render } from './md.js?v=mxzvpkc8';
 
 // Listeners belong to the reading on screen and go away when the next one is drawn.
 let life = new AbortController();
@@ -41,6 +41,9 @@ export function showPage({ hero = '', html, toc = [] }, t, defs = [], opts = {})
 function finish(toc, t, defs, opts) {
   authors(t);
   define(t, defs, opts);
+  for (const s of document.querySelectorAll('main .star[aria-label="focus line"]')) s.setAttribute('aria-label', t.focusLine);
+  for (const a of document.querySelectorAll('#main a')) if (a.textContent === '→ DeKorne’s full note') a.textContent = t.fullNote;
+  if (t.booksIn && $('.author,div.note,.terms,.chapters')) $('#main').insertAdjacentHTML('afterbegin', `<p class="in">${esc(t.booksIn)}</p>`);
   contents(toc, t);
   document.documentElement.classList.toggle('no-toc', !toc.length);
   document.documentElement.classList.toggle('no-marks', !$('main mark'));
@@ -92,7 +95,7 @@ function authors(t) {
   const all = [...document.querySelectorAll('.author')];
   for (const d of all) {
     const name = d.dataset.author, p = document.createElement('p');
-    p.textContent = t.authors[name];
+    p.textContent = t.authors[name]; p.lang = document.documentElement.lang; d.lang = 'en';
     $('summary', d).append(p);
     d.open = !folded.has(name);
     on($('summary', d), 'click', (e) => {
@@ -169,8 +172,9 @@ function contents(toc, t) {
   const wide = matchMedia('(min-width: 960px)'), wrap = $('.wrap'), dialog = $('dialog'), btn = $('#toc');
   const name = (x) => (/ LINE/.test(x.text) ? x.text[0] + x.text.slice(1).toLowerCase() : x.text);
   toc = toc.filter((x) => x.depth < 3);
-  const list = `<ol>${toc.map((x) => `<li class="t${x.depth}"><a href="#${x.id}"><span>${esc(name(x))}${x.star ? ' <span class="star" aria-label="focus line">★</span>' : ''}</span></a></li>`).join('')}</ol>`;
-  for (const nav of document.querySelectorAll('.toc')) nav.innerHTML = list;
+  const list = `<ol>${toc.map((x) => `<li class="t${x.depth}"><a href="#${x.id}"><span>${esc(name(x))}${x.star ? ` <span class="star" aria-label="${esc(t.focusLine)}">★</span>` : ''}</span></a></li>`).join('')}</ol>`;
+  for (const nav of document.querySelectorAll('.toc')) { nav.innerHTML = list; nav.setAttribute('aria-label', t.contents); }
+  $('dialog').setAttribute('aria-label', t.contents);
   $('dialog span').textContent = t.contents; $('dialog button').textContent = t.close;
   let shown = store.get('toc') !== 'closed';
   const sync = () => { wrap.classList.toggle('toc-open', shown); btn.setAttribute('aria-expanded', wide.matches ? shown : dialog.open); };

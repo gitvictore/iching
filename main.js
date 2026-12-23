@@ -1,24 +1,44 @@
 // Starts the site: asks for the password, then shows the casting page, or the reading named in the address, such as #/39.5
-import { bare, jump, show, esc } from './app.js?v=mxzvjix4';
-import { browse } from './browse.js?v=mxzvjix4';
-import { addresses } from './links.js?v=mxzvjix4';
-import { links } from './md.js?v=mxzvjix4';
-import { showCast } from './cast.js?v=mxzvjix4';
-import { buildReading } from './reading.js?v=mxzvjix4';
-import { add, find, showReadings, when } from './readings.js?v=mxzvjix4';
-import { makeKey, openVault, remembered, remember, forget } from './vault.js?v=mxzvjix4';
+import { bare, jump, show, esc } from './app.js?v=mxzvpkc8';
+import { browse } from './browse.js?v=mxzvpkc8';
+import { addresses } from './links.js?v=mxzvpkc8';
+import { links } from './md.js?v=mxzvpkc8';
+import { showCast } from './cast.js?v=mxzvpkc8';
+import { buildReading } from './reading.js?v=mxzvpkc8';
+import { add, find, showReadings, when } from './readings.js?v=mxzvpkc8';
+import { makeKey, openVault, remembered, remember, forget } from './vault.js?v=mxzvpkc8';
 
 const $ = (s) => document.querySelector(s);
 const get = async (path, opts) => { const r = await fetch(path, opts); if (!r.ok) throw new Error(`${path}: ${r.status}`); return r; };
-const t = await (await get('i18n/en.json?v=mxzvjix4')).json();
-const form = $('#lock form'), field = $('#password'), note = $('#lock-note'), button = $('#lock button');
-let vault, addressOf, opening = null;                   // the saved reading being opened: its question is never in the address
+const form = $('#lock form'), field = $('#password'), note = $('#lock-note'), button = $('#lock [type=submit]');
+let turn = 0, back = null;                              // back: where the page was scrolled to when you left it
+let t, vault, addressOf, opening = null;                   // the saved reading being opened: its question is never in the address
 
-$('#lock h1').textContent = t.site;
-$('#lock label[for=password]').textContent = t.lock.password;
-$('#lock .remember span').textContent = t.lock.remember;
-$('#forget').textContent = t.lock.forget;
-button.textContent = t.lock.open;
+// The language: the one chosen here before, or else the device's own
+const LANGS = { en: ['en', 'English'], pt: ['pt-BR', 'Português'] }, version = new URL(import.meta.url).search;
+const chosen = () => { try { return localStorage.getItem('lang'); } catch { return null; } };
+let lang = LANGS[chosen()] ? chosen() : navigator.language.toLowerCase().startsWith('pt') ? 'pt' : 'en';
+async function speak(to) {
+  t = await (await get(`i18n/${to}.json${version}`)).json(); lang = to;
+  document.documentElement.lang = LANGS[lang][0];
+  $('#lock h1').textContent = t.site;
+  $('#lock label[for=password]').textContent = t.lock.password;
+  $('#lock .remember span').textContent = t.lock.remember;
+  $('#forget').textContent = t.lock.forget;
+  button.textContent = t.lock.open; note.textContent = '';
+  const other = Object.keys(LANGS).find((l) => l !== lang);
+  for (const b of document.querySelectorAll('.lang')) {
+    b.textContent = b.id === 'lang' ? other.toUpperCase() : LANGS[other][1];
+    b.lang = LANGS[other][0]; b.setAttribute('aria-label', LANGS[other][1]);
+    b.onclick = async () => {
+      try { await speak(other); } catch { $('#toast').textContent = t.lock.offline; return; }
+      try { localStorage.setItem('lang', other); } catch { /* private mode */ }
+      back = scrollY; await route();
+    };
+  }
+}
+await speak(lang);
+const terms = () => vault.index.definitions.map((d) => ({ ...d, ...vault.index.translated[lang]?.[d.id] }));
 
 async function unlock(key) {
   const load = async (name) => new Uint8Array(await (await get(`data/${name}.bin?v=${lock.version}`)).arrayBuffer());
@@ -28,7 +48,6 @@ async function unlock(key) {
   await route();
 }
 
-let turn = 0, back = null;                              // back: where the page was scrolled to when you left it
 async function route() {
   if (!vault) return;
   const mine = ++turn, y = back; back = null;
@@ -38,7 +57,7 @@ async function route() {
     const cast = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
     if (!cast) { castPage(); return; }
     if (/^[a-z]/.test(cast)) {
-      const place = cast === 'readings' ? showReadings(t, vault.index.titles, (id) => { opening = id; }) : await browse(cast, vault, t, addressOf, () => mine === turn);
+      const place = cast === 'readings' ? showReadings(t, vault.index.titles, (id) => { opening = id; }) : await browse(cast, vault, t, terms(), addressOf, () => mine === turn);
       if (!place) return;                               // another page was opened meanwhile
       document.documentElement.classList.remove('casting'); $('#cast').hidden = true; $('#toast').textContent = '';
       document.title = `${place.title} · ${t.site}`;
@@ -49,7 +68,7 @@ async function route() {
     const reading = await buildReading(cast, vault.read);
     if (mine !== turn) return;
     const found = find(history.state?.id), saved = found?.cast === reading.cast ? found : null;
-    show(reading, t, vault.index.definitions, { draft: vault.index.draft, link: addressOf, whole: (n) => `#/hexagrams/${n}`, question: saved?.question, when: saved && when(saved) });
+    show(reading, t, terms(), { draft: vault.index.draft, link: addressOf, whole: (n) => `#/hexagrams/${n}`, question: saved?.question, when: saved && when(saved) });
     document.documentElement.classList.remove('casting'); $('#cast').hidden = true;
     document.title = `${reading.cast} · ${t.site}`; $('#toast').textContent = '';
     top();

@@ -140,6 +140,8 @@ h1 .star,.result>summary h2 .star{display:inline;margin:0;font-size:.72em;color:
 #lock button{height:50px;border-radius:10px;background:light-dark(#4257d6,#a3b1ff);color:light-dark(#fff,#1b1c20);font-weight:600}
 #lock button:disabled{opacity:.6}
 #lock-note{margin:0;min-height:3.3em;color:var(--red)}
+#lock .lang{background:none;color:var(--soft);font-weight:400;text-decoration:underline;text-underline-offset:3px;justify-self:center;padding:0 12px}
+footer button+button{margin-left:22px}
 footer{max-width:680px;margin:0 auto;padding:0 20px 48px;text-align:center}
 footer button{min-height:44px;color:var(--soft);font-size:15px;text-decoration:underline;text-underline-offset:3px}
 .set{display:grid!important}
@@ -281,3 +283,7 @@ header b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #yes{color:var(--red);border-color:currentColor}
 .keep[hidden],.wipe[hidden],.wipe [hidden],.news [hidden]{display:none}
 #main>h1.note:first-child{margin-top:28px}
+.in{margin:22px 0 0;font-size:14.5px;color:var(--soft)}
+.in+.author{border-top:0}
+#lang{font-weight:600}
+@media(max-width:600px){html:not(.no-marks):not(.casting) #lang,html:not(.no-toc):not(.casting) #lang{display:none}}

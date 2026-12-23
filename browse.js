@@ -1,13 +1,13 @@
 // The pages for browsing: #/hexagrams, #/hexagrams/39/walker/first-line, #/glossary, #/glossary/danger, #/books, #/books/<chapter>/<section>
-import { esc, hexagram, showPage } from './app.js?v=mxzvjix4';
-import { nameOf, slug } from './links.js?v=mxzvjix4';
-import { body, render, renderNote } from './md.js?v=mxzvjix4';
-import { AUTHORS, nameLine, trigramsOf, valuesOf } from './reading.js?v=mxzvjix4';
+import { esc, hexagram, showPage } from './app.js?v=mxzvpkc8';
+import { nameOf, slug } from './links.js?v=mxzvpkc8';
+import { body, render, renderNote } from './md.js?v=mxzvpkc8';
+import { AUTHORS, nameLine, trigramsOf, valuesOf } from './reading.js?v=mxzvpkc8';
 
 const plain = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 // Draws the page for `address` and returns its title and the heading to go to. Returns null if `current()` says that the person has moved on.
-export async function browse(address, vault, t, link, current) {
+export async function browse(address, vault, t, defs, link, current) {
   const [part, name, ...rest] = address.split('/'), { index, read } = vault, b = t.browse;
   const bad = () => new Error(`no page at ${address}`);
   const tabs = `<nav class="tabs" aria-label="${esc(b.nav)}">${['hexagrams', 'glossary', 'books'].map((x) => `<a href="#/${x}"${x === part ? ' aria-current="page"' : ''}>${esc(b[x])}</a>`).join('')}</nav>`;
@@ -41,7 +41,7 @@ export async function browse(address, vault, t, link, current) {
       hero: `${up}${hexagram(values, null, says)}<div><span class="han" lang="zh" aria-hidden="true">${han}</span><h1><span>${n}</span>${esc(title)}</h1>${pinyin ? `<p class="pinyin">${esc(pinyin)}</p>` : ''}</div><p class="tri">${tri(b.above, above)}<br>${tri(b.below, below)}</p>`,
       html: `${page.html}<nav class="steps" aria-label="${esc(b.hexagrams)}">${step(n - 1, b.previous, 'prev')}${step(n + 1, b.next, 'next')}</nav>`,
       toc: page.toc,
-    }, t, index.definitions, { draft: index.draft, link });
+    }, t, defs, { draft: index.draft, link });
     const [author, heading] = rest, mine = page.toc.filter((x) => slug(x.text) && slug(x.author) === author);
     return { title: `${n} · ${title}`, id: (mine.find((x) => heading && slug(x.text) === heading) || mine[0])?.id };
   }
@@ -49,7 +49,7 @@ export async function browse(address, vault, t, link, current) {
   if (part === 'glossary' && !name) {
     const md = await read('Glossary/Glossary.md');
     if (!current()) return null;
-    if (md) return list(`<div class="terms">${renderNote(md).html}</div>`);
+    if (md) return list(`<div class="terms" lang="en">${renderNote(md).html}</div>`);
     return list(`<ul class="chapters">${Object.keys(index.notes).filter((p) => p.startsWith('Glossary/')).map((p) => `<li><a href="${link(nameOf(p))}">${esc(nameOf(p))}</a></li>`).join('')}</ul>`);
   }
 
@@ -59,7 +59,7 @@ export async function browse(address, vault, t, link, current) {
     const chapters = (a) => index.chapters.filter((c) => c.author === a).map((c) => `<li><a href="${link(nameOf(c.path))}">${esc(c.title)}</a></li>`).join('');
     return list(`<p class="lead">${esc(b.booksLead)}</p>` + AUTHORS.map((a) => {
       const inside = a === 'Hatcher' && own ? renderNote(own).html : chapters(a) && `<ul>${chapters(a)}</ul>`;
-      return inside ? `<section class="chapters"><h2 class="d0">${esc(a)}</h2>${inside}</section>` : '';
+      return inside ? `<section class="chapters" lang="en"><h2 class="d0">${esc(a)}</h2>${inside}</section>` : '';
     }).join(''));
   }
 
@@ -69,7 +69,7 @@ export async function browse(address, vault, t, link, current) {
     const md = await read(path);
     if (!current()) return null;
     const page = renderNote(md), title = page.title || nameOf(path);
-    showPage({ html: `${up}<h1 class="note">${esc(title)}</h1><div class="note">${page.html}</div>`, toc: page.toc.length > 1 ? page.toc : [] }, t, index.definitions, { link });
+    showPage({ html: `${up}<h1 class="note" lang="en">${esc(title)}</h1><div class="note" lang="en">${page.html}</div>`, toc: page.toc.length > 1 ? page.toc : [] }, t, defs, { link });
     for (const img of document.querySelectorAll('img[data-image]')) {
       img.alt = b.figure;
       read(`images/${img.dataset.image}`).then((src) => { if (src) img.src = src; else img.parentElement.remove(); }, () => img.parentElement.remove());
