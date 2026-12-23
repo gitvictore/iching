@@ -1,7 +1,7 @@
 // Past readings: kept in this browser only, newest first, as { id, at, cast, question }. Nothing here is ever sent anywhere.
-import { esc, hexagram, showPage } from './app.js?v=my047o32';
-import { tidyCast } from './cast.js?v=my047o32';
-import { valuesOf } from './reading.js?v=my047o32';
+import { esc, hexagram, showPage } from './app.js?v=my05s7zj';
+import { tidyCast } from './cast.js?v=my05s7zj';
+import { valuesOf } from './reading.js?v=my05s7zj';
 
 const KEY = 'readings';
 let memory = [], stuck = false;                          // stuck: the browser refuses to store anything, so the list lives in memory

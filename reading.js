@@ -153,21 +153,26 @@ function section(md, title, level) {
   return out.join('\n').trim();
 }
 
+// Walker's own name line, with the Chinese name: "**26 · 大畜 The Taming Power of the Great** (Ta Ch'u)"
+const walkerLine = (md, n) => md.split('\n').find((l) => l.startsWith(`**${n} · `)) || '';
+export function chineseName(md, n) {
+  const [, han = '', pinyin = ''] = walkerLine(md, n).match(/· ([\u3400-\u9fff]+) .*?\*\* \((.+)\)$/) || [];
+  return { han, pinyin };
+}
+
+// The name an author gives the hexagram. The Chinese name is shown once, at the top of the page.
 export function nameLine(md, n) {
   const fm = (md.match(/^---\n([\s\S]*?)\n---/) || [, ''])[1];
   if (/walker_title:/.test(fm)) {
-    const line = md.split('\n').find((l) => l.startsWith(`**${n} · `));
-    if (line) return line;
+    const line = walkerLine(md, n);
+    if (line) return line.replace(/· [\u3400-\u9fff]+ /, '· ').replace(/\*\* \(.+\)$/, '**');
   }
   const d = fm.match(/dekorne_title: "(.*)"/);
   if (d) return `**${n} · ${d[1]}**`;
   const r = fm.match(/reifler_title: "(.*)"/);
   if (r) return `**${n} · ${r[1]}**`;
   const h = fm.match(/hatcher_name: "(.*)"/);
-  if (h) {
-    const [pinyin, ...eng] = h[1].split(', ');
-    return `**${n} · ${eng.join(', ')}** (${pinyin.replace(/\d/g, '')})`;
-  }
+  if (h) return `**${n} · ${h[1].split(', ').slice(1).join(', ')}**`;
   return `**${n}**`;
 }
 
@@ -334,7 +339,7 @@ export async function buildReading(castText, read, given = null) {
   }
   const tidy = (s) => s.replace(/\n{3,}/g, '\n\n').trim();
   const [main, after = ''] = out.join('\n').split(/^## Resulting hexagram: \d+$/m).map((s) => tidy(inOrder(s)));
-  const name = async (n) => { const md = await read(SETTINGS.walkerPath(n)); return { n, title: await walkerTitle(n, read), line: nameLine(md, n) }; };
+  const name = async (n) => { const md = await read(SETTINGS.walkerPath(n)); return { n, title: await walkerTitle(n, read), ...chineseName(md, n) }; };
   // `leads`: the focus rules point to the resulting hexagram
   const n = lines.length, leads = !!result && ((n === 3 && !lines.includes(1)) || n === 4 || n === 5 || (n === 6 && hex > 2));
   return { cast: [hex, ...lines].join('.'), hex, lines, values, focus, leads, both: n === 3 && !leads, missing,

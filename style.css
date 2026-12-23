@@ -4,7 +4,7 @@
 --gold:light-dark(#a88608,#e3bf52);--green:light-dark(#43932e,#86cb76);--red:light-dark(#c4544f,#ec918c);
 --purple:light-dark(#a02fb0,#d99be6);--orange:light-dark(#b2520d,#f0a468);
 --blue:light-dark(#6279fc,#8094ff);--link:light-dark(#4257d6,#a3b1ff);
---quote:light-dark(#fff,#1f2126);--dot:light-dark(#e0e0e0,#34373f);
+--quote:light-dark(#fff,#1f2126);--dot:light-dark(#dedede,#2d3037);
 --hl-green:light-dark(#c2e2bd,#2d5030);--hl-blue:light-dark(#bfd4f1,#2b4569);--hl-yellow:light-dark(#faeca3,#574b16);
 --hl-red:light-dark(#ebc1c3,#643539);--hl-orange:light-dark(#f8d3ae,#654119);--hl-purple:light-dark(#dfcaf0,#4c3a66);
 --font:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
@@ -41,9 +41,9 @@ main{width:100%;max-width:680px;margin:0 auto}
 
 .hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px 44px;align-items:center;padding:52px 0 44px;border-bottom:1px solid var(--line)}
 .hero svg{width:clamp(180px,34vw,250px);height:auto;display:block}
-.hero .han{font:400 58px/1 var(--han);color:var(--gold);display:block;margin-bottom:14px}
+.han{font-family:var(--han);font-weight:400;font-size:.82em;letter-spacing:0;color:var(--gold);white-space:nowrap}
 h1{margin:0;font-size:clamp(32px,5vw,42px);font-weight:650;letter-spacing:-.015em;line-height:1.1}
-h1 span{display:block;font-size:18px;font-weight:500;letter-spacing:0;color:var(--soft);margin-bottom:6px}
+h1 span:first-child{display:block;font-size:18px;font-weight:500;letter-spacing:0;color:var(--soft);margin-bottom:6px}
 .pinyin{color:var(--soft);margin:6px 0 0}
 .focus{grid-column:1/-1;margin:6px 0 0;color:var(--ink)}
 .star{color:var(--gold)}
@@ -67,8 +67,8 @@ mark{color:inherit;border-radius:2px;padding:.08em 0;-webkit-box-decoration-brea
 mark.green{background:var(--hl-green)}mark.blue{background:var(--hl-blue)}mark.yellow{background:var(--hl-yellow)}
 mark.red{background:var(--hl-red)}mark.orange{background:var(--hl-orange)}mark.purple{background:var(--hl-purple)}
 .no-hl mark{background:none}
-blockquote{position:relative;margin:14px 0 20px;padding:16px 18px 16px 34px;border-radius:8px;background:radial-gradient(circle,var(--dot) .9px,transparent 1.1px) 0 0/5px 5px var(--quote)}
-blockquote::before{content:"";position:absolute;left:12px;top:12px;bottom:12px;width:4px;border-radius:4px;background:var(--blue)}
+blockquote{position:relative;margin:14px 0 20px;padding:12px 14px 12px 24px;border-radius:8px;--dots:radial-gradient(circle at .5px .5px,var(--dot) .5px,transparent .7px);background:var(--dots) 0 0/4px 4px,var(--dots) 2px 2px/4px 4px var(--quote)}
+blockquote::before{content:"";position:absolute;left:9px;top:8px;bottom:8px;width:3px;border-radius:4px;background:var(--blue)}
 blockquote p:last-child{margin:0}
 
 .term{padding:0;display:inline;text-align:left;font-weight:inherit;color:inherit;white-space:normal;text-decoration:underline dotted 1.5px color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:4px}
@@ -86,7 +86,8 @@ summary{list-style:none;cursor:pointer}
 summary::-webkit-details-marker{display:none}
 .result>summary .hexagram{grid-row:1/3;width:62px;height:auto}
 .result>summary h2{margin:0;font-size:21px;font-weight:650}
-.result>summary h2 span{display:block;font-size:15px;font-weight:500;color:var(--soft)}
+.result>summary h2 span:first-child{display:block;font-size:15px;font-weight:500;color:var(--soft)}
+.result>summary h2 .pinyin{font-size:15px;font-weight:400;margin:0}
 .result>summary p{grid-column:2/4;margin:4px 0 0;font-size:15.5px;line-height:1.5;color:var(--soft)}
 summary .chev{width:22px;fill:none;stroke:var(--soft);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
 details[open]>summary .chev{transform:rotate(180deg)}
@@ -114,7 +115,6 @@ dialog nav a{padding-block:11px;font-size:16px}
  .hero{padding:30px 0 28px;gap:18px 22px}
  .hero>div{display:contents}
  .hero svg{width:min(58vw,236px)}
- .hero .han{font-size:min(22vw,88px);margin:0;justify-self:center}
  h1,.pinyin{grid-column:1/-1}
  h1{font-size:33px}.pinyin{margin-top:-14px}
  header .label{display:none}
