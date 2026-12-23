@@ -41,7 +41,7 @@ main{width:100%;max-width:680px;margin:0 auto}
 
 .hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px 44px;align-items:center;padding:52px 0 44px;border-bottom:1px solid var(--line)}
 .hero svg{width:clamp(180px,34vw,250px);height:auto;display:block}
-.han{font-family:var(--han);font-weight:400;font-size:.82em;letter-spacing:0;color:var(--gold);white-space:nowrap}
+.han{font-family:var(--han);font-weight:400;font-size:1.1em;margin-right:.15em;letter-spacing:0;color:var(--gold);white-space:nowrap}
 h1{margin:0;font-size:clamp(32px,5vw,42px);font-weight:650;letter-spacing:-.015em;line-height:1.1}
 h1 span:first-child{display:block;font-size:18px;font-weight:500;letter-spacing:0;color:var(--soft);margin-bottom:6px}
 .pinyin{color:var(--soft);margin:6px 0 0}
@@ -86,8 +86,8 @@ summary{list-style:none;cursor:pointer}
 summary::-webkit-details-marker{display:none}
 .result>summary .hexagram{grid-row:1/3;width:62px;height:auto}
 .result>summary h2{margin:0;font-size:21px;font-weight:650}
-.result>summary h2 span:first-child{display:block;font-size:15px;font-weight:500;color:var(--soft)}
-.result>summary h2 .pinyin{font-size:15px;font-weight:400;margin:0}
+.result>summary h2>span:first-child{display:block;font-size:15px;font-weight:500;color:var(--soft)}
+.result>summary h2 .pinyin{display:block;font-size:15px;font-weight:400;margin:2px 0 0}
 .result>summary p{grid-column:2/4;margin:4px 0 0;font-size:15.5px;line-height:1.5;color:var(--soft)}
 summary .chev{width:22px;fill:none;stroke:var(--soft);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
 details[open]>summary .chev{transform:rotate(180deg)}

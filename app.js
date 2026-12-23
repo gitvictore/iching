@@ -1,5 +1,5 @@
 // Draws one reading. `reading` comes from buildReading(), `t` from i18n/<lang>.json, `defs` from i18n/definitions.<lang>.json.
-import { render } from './md.js?v=my05s7zj';
+import { render } from './md.js?v=my0d1a4o';
 
 // Listeners belong to the reading on screen and go away when the next one is drawn.
 let life = new AbortController();
@@ -60,8 +60,8 @@ export function focusNote({ focus, primary, result }, t) {
   return (t.focus[focus.say] || '').replace(/\{(\w+)\}/g, (_, k) => ({ line, Line: line.charAt(0).toUpperCase() + line.slice(1), n: lead.n, title: lead.title })[k]);
 }
 
-// The Chinese name, small, after the hexagram's name
-export const chinese = (han) => (han ? ` <span class="han" lang="zh" aria-hidden="true">${han}</span>` : '');
+// The Chinese name, small, on its own line under the hexagram's name: "大畜 Ta Ch’u"
+export const chinese = ({ han, pinyin }, tag = 'p') => (han ? `<${tag} class="pinyin"><span class="han" lang="zh" aria-hidden="true">${han}</span> ${esc(pinyin)}</${tag}>` : '');
 
 export function show(reading, t, defs, opts = {}) {
   bare(t);
@@ -72,7 +72,7 @@ export function show(reading, t, defs, opts = {}) {
   $('header b').innerHTML = `<a href="#/">${esc(t.site)}</a><span>${esc(reading.cast)}</span>`;
   const asked = [opts.question && t.yourQuestion, opts.when].filter(Boolean).join(' · ');
   $('.hero').innerHTML = (asked ? `<p class="question"><b>${esc(asked)}</b>${esc(opts.question || '')}</p>` : '') + hexagram(values, typeof focus.star === 'number' ? focus.star : null, spoken(primary, values)) +
-    `<div><h1 id="top"><span>${primary.n}</span>${esc(primary.title)}${chinese(primary.han)}${focus.lead === 'cast' ? star : ''}</h1>${primary.pinyin ? `<p class="pinyin">${esc(primary.pinyin)}</p>` : ''}</div>` +
+    `<div><h1 id="top"><span>${primary.n}</span>${esc(primary.title)}${focus.lead === 'cast' ? star : ''}</h1>${chinese(primary)}</div>` +
     `<p class="focus">${esc(focusNote(reading, t)).replace(/^★/, '<span class="star">★</span>')}</p>`;
 
   const main = render(reading.main, 'm');
@@ -83,7 +83,7 @@ export function show(reading, t, defs, opts = {}) {
   if (result) {
     const r = render(result.text, 'r', 1), bits = [...result.bits].map((b) => (b === '1' ? 7 : 8));
     $('#result').innerHTML = `<details class="result${reading.leads ? ' leads" open' : '"'}><summary>${hexagram(bits, focus.resultStar || null, spoken(result, bits))}
-      <h2 id="result-title"><span>${esc(t.resulting)}</span>${result.n} · ${esc(result.title)}${chinese(result.han)}${result.pinyin ? ` <span class="pinyin">${esc(result.pinyin)}</span>` : ''}${focus.lead === 'result' ? star : ''}</h2>
+      <h2 id="result-title"><span>${esc(t.resulting)}</span>${result.n} · ${esc(result.title)}${focus.lead === 'result' ? star : ''}${chinese(result, 'span')}</h2>
       <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
       <p>${esc(reading.leads ? t.resultingLeads : reading.both ? t.resultingBoth : t.resultingNote)}</p></summary><div class="body">${r.html}${whole(result)}</div></details>`;
     toc.push({ id: 'result-title', text: `${result.n} · ${result.title}`, depth: 0 });
@@ -113,22 +113,26 @@ function authors(t) {
 let toastTimer;
 function toast(text) { $('#toast').textContent = text; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('#toast').textContent = ''; }, 2800); }
 
-// ⓘ on the first use of each term in each author's section
+// ⓘ on the first use of each term under each heading, so a changing line has its own even when the term came up earlier
 function define(t, defs, { draft, link }) {
   for (const section of document.querySelectorAll('.author')) for (const d of defs) {
+    let marked = false;
     if (d.only && !d.only.includes(section.dataset.author)) continue;
     const re = new RegExp(`\\b(?:${d.match})\\b(?:[’\']s\\b)?`, d.case ? '' : 'i');
-    const walk = document.createTreeWalker(section, NodeFilter.SHOW_TEXT, { acceptNode: (n) =>
-      n.parentElement.closest('h1,h2,h3,h4,h5,h6,a,button') || !re.test(n.data) ? NodeFilter.FILTER_SKIP : NodeFilter.FILTER_ACCEPT });
-    const node = walk.nextNode();
-    if (!node) continue;
-    const m = node.data.match(re), rest = node.splitText(m.index), b = document.createElement('button');
-    rest.data = rest.data.slice(m[0].length);
-    b.className = 'term'; b.type = 'button'; b.dataset.def = d.id;
-    b.setAttribute('aria-describedby', 'tip');
-    b.append(m[0]);
-    const i = document.createElement('i'); i.textContent = 'ⓘ'; i.setAttribute('aria-hidden', 'true'); b.append(i);
-    rest.before(b);
+    const walk = document.createTreeWalker(section, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT), nodes = [];
+    while (walk.nextNode()) nodes.push(walk.currentNode);
+    for (const node of nodes) {
+      if (/^H[1-6]$/.test(node.nodeName)) marked = false;
+      if (marked || node.nodeType !== Node.TEXT_NODE || !re.test(node.data) || node.parentElement.closest('h1,h2,h3,h4,h5,h6,a,button')) continue;
+      const m = node.data.match(re), rest = node.splitText(m.index), b = document.createElement('button');
+      rest.data = rest.data.slice(m[0].length);
+      b.className = 'term'; b.type = 'button'; b.dataset.def = d.id;
+      b.setAttribute('aria-describedby', 'tip');
+      b.append(m[0]);
+      const i = document.createElement('i'); i.textContent = 'ⓘ'; i.setAttribute('aria-hidden', 'true'); b.append(i);
+      rest.before(b);
+      marked = true;
+    }
   }
   const tip = $('#tip'); let shown = null, timer, wasOn = null;
   tip.hidden = true;

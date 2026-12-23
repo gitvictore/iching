@@ -1,8 +1,8 @@
 // The pages for browsing: #/hexagrams, #/hexagrams/39/walker/first-line, #/glossary, #/glossary/danger, #/books, #/books/<chapter>/<section>
-import { chinese, esc, hexagram, showPage } from './app.js?v=my05s7zj';
-import { nameOf, slug } from './links.js?v=my05s7zj';
-import { body, render, renderNote } from './md.js?v=my05s7zj';
-import { AUTHORS, chineseName, nameLine, trigramsOf, valuesOf } from './reading.js?v=my05s7zj';
+import { chinese, esc, hexagram, showPage } from './app.js?v=my0d1a4o';
+import { nameOf, slug } from './links.js?v=my0d1a4o';
+import { body, render, renderNote } from './md.js?v=my0d1a4o';
+import { AUTHORS, chineseName, nameLine, trigramsOf, valuesOf } from './reading.js?v=my0d1a4o';
 
 const plain = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -31,14 +31,14 @@ export async function browse(address, vault, t, defs, link, current) {
     if (!/^\d+$/.test(name) || !title) throw bad();
     const texts = await Promise.all(AUTHORS.map((a) => read(`${a}/${a} ${String(n).padStart(2, '0')}.md`)));
     if (!current()) return null;
-    const { han, pinyin } = chineseName(texts[AUTHORS.indexOf('Walker')], n);
+    const chineseNames = chineseName(texts[AUTHORS.indexOf('Walker')], n);
     const text = texts.map((x) => body(x || '').replace(/^\*\*\d+ · .*$/m, '').replace(/^### .+$/m, (h) => `${h}\n\n${nameLine(x, n)}\n`)).join('\n\n'), page = render(text, 'h');
     const values = valuesOf(n), [below, above] = trigramsOf(n);
     const says = t.drawing.replace('{n}', n).replace('{title}', title) + ' ' + values.map((v) => (v === 7 ? t.solid : t.broken)).join('; ') + '.';
     const tri = (where, x) => { const to = link(x.file), label = `${x.name} ${x.symbol} ${esc(x.title)}`; return `${esc(where)}: ${to ? `<a href="${to}">${label}</a>` : label}`; };
     const step = (k, word, side) => (index.titles[k] ? `<a class="${side}" href="#/hexagrams/${k}"><small>${esc(word)}</small>${k} · ${esc(index.titles[k])}</a>` : '<span></span>');
     showPage({
-      hero: `${up}${hexagram(values, null, says)}<div><h1><span>${n}</span>${esc(title)}${chinese(han)}</h1>${pinyin ? `<p class="pinyin">${esc(pinyin)}</p>` : ''}</div><p class="tri">${tri(b.above, above)}<br>${tri(b.below, below)}</p>`,
+      hero: `${up}${hexagram(values, null, says)}<div><h1><span>${n}</span>${esc(title)}</h1>${chinese(chineseNames)}</div><p class="tri">${tri(b.above, above)}<br>${tri(b.below, below)}</p>`,
       html: `${page.html}<nav class="steps" aria-label="${esc(b.hexagrams)}">${step(n - 1, b.previous, 'prev')}${step(n + 1, b.next, 'next')}</nav>`,
       toc: page.toc,
     }, t, defs, { draft: index.draft, link });
