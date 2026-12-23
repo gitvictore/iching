@@ -1,6 +1,6 @@
 // The casting page: a question, three coins tapped six times (yarrow odds), your own coins, or a typed cast.
-import { hexagram, esc } from './app.js?v=mxzo35dx';
-import { castFromValues, castLine, randInt } from './reading.js?v=mxzo35dx';
+import { hexagram, esc } from './app.js?v=mxzuymr1';
+import { castFromValues, castLine, randInt } from './reading.js?v=mxzuymr1';
 
 const moving = (v) => v === 6 || v === 9;
 const score = (faces) => faces.reduce((sum, heads) => sum + (heads ? 3 : 2), 0);

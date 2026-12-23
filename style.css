@@ -142,6 +142,15 @@ h1 .star,.result>summary h2 .star{display:inline;margin:0;font-size:.72em;color:
 #lock-note{margin:0;min-height:3.3em;color:var(--red)}
 footer{max-width:680px;margin:0 auto;padding:0 20px 48px;text-align:center}
 footer button{min-height:44px;color:var(--soft);font-size:15px;text-decoration:underline;text-underline-offset:3px}
+.set{display:grid!important}
+.set h1{margin-bottom:0!important}
+.set p{margin:0}
+#again,#code{font:inherit;width:100%;padding:0 14px;height:50px;border-radius:10px;border:1px solid var(--soft);background:var(--bg);color:var(--ink)}
+#code{height:auto;padding:12px 14px;font:14px/1.5 ui-monospace,Menlo,monospace;word-break:break-all;resize:none}
+#show{width:21px;height:21px;margin:0;accent-color:var(--blue)}
+#done{width:100%;max-width:340px;display:grid;gap:16px}
+#done h2{margin:0;color:var(--gold)}
+.set [hidden],.set[hidden],#done[hidden]{display:none!important}
 #cast{max-width:460px;margin:0 auto;padding:34px 20px 40px;text-align:center}
 #cast[hidden]{display:none}
 .casting .wrap,.casting #hl,.casting #toc{display:none}
