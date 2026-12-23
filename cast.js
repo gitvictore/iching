@@ -1,6 +1,6 @@
 // The casting page: a question, three coins tapped six times (yarrow odds), your own coins, or a typed cast.
-import { hexagram, esc } from './app.js';
-import { castFromValues, castLine, randInt } from './reading.js';
+import { hexagram, esc } from './app.js?v=mxznuj8z';
+import { castFromValues, castLine, randInt } from './reading.js?v=mxznuj8z';
 
 const moving = (v) => v === 6 || v === 9;
 const score = (faces) => faces.reduce((sum, heads) => sum + (heads ? 3 : 2), 0);
@@ -34,7 +34,7 @@ export function showCast(root, t, titles, open) {
   root.innerHTML = `<h1 tabindex="-1">${esc(c.title)}</h1><p class="lead">${esc(c.lead)}</p>
 <label class="ask"><span>${esc(c.question)}</span><textarea rows="1" maxlength="500"></textarea><small>${esc(c.private)}</small></label>
 <div class="modes" role="group" aria-label="${esc(c.how)}">${['yarrow', 'own'].map((m) => `<button type="button" data-mode="${m}">${esc(c.modes[m])}</button>`).join('')}</div>
-<div class="figure"></div><p class="name"></p>
+<div class="figure"></div>
 <div class="coins">${[0, 1, 2].map((i) => `<button type="button" class="coin" data-coin="${i}">${coinFace('周易通寶', 'h')}${coinFace('陰陽', 't')}</button>`).join('')}</div>
 <p class="say" role="status"></p><div class="row"></div>
 <form class="typed" novalidate><label for="typed">${esc(c.typed)}</label><div><input id="typed" inputmode="decimal" autocomplete="off" placeholder="39.5" aria-describedby="typed-note"><button type="submit">${esc(c.show)}</button></div><p id="typed-note" role="status">${esc(c.typedHelp)}</p></form>`;
@@ -58,11 +58,10 @@ export function showCast(root, t, titles, open) {
     const n = S.vals.length, done = n === 6, own = S.mode === 'own', cast = done ? castFromValues(S.vals) : null;
     for (const b of root.querySelectorAll('.modes button')) b.setAttribute('aria-pressed', b.dataset.mode === S.mode);
     $('.figure').innerHTML = hexagram([...S.vals, ...Array(6 - n).fill(0)], null, fill(c.progress, { n }), true);
-    $('.name').textContent = done ? `${cast} ${titles[parseInt(cast, 10)] || ''}` : '';
-    $('.coins').hidden = done;
+    root.classList.toggle('done', done);
     place();
     const last = n ? fill(c.lineIs, { line: esc(c.lines[n - 1]), kind: `<b>${esc(line(S.vals[n - 1]))}</b>` }) : '';
-    $('.say').innerHTML = done ? last
+    $('.say').innerHTML = done ? `<strong class="name">${esc(`${cast} ${titles[parseInt(cast, 10)] || ''}`)}</strong><span class="last">${last}</span>`
       : own ? `${last ? `${last}<br>` : ''}${esc(c.match)} ${fill(c.wouldBe, { line: esc(c.lines[n]), kind: `<b>${esc(line(score(S.faces)))}</b>` })}`
         : n ? `${last}<br>${esc(fill(c.next, { n: n + 1 }))}` : esc(c.first);
     const row = [];
@@ -86,8 +85,8 @@ export function showCast(root, t, titles, open) {
         busy = false;
         if (!root.contains(b)) return;                                     // the page was left while the coins turned
         draw();
-        if (S.vals.length === 6) $('.row .main').focus({ preventScroll: true });
-      }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : S.vals.length === 6 ? 1700 : 900);           // time to see the last coins land
+        if (S.vals.length === 6) { const b = $('.row .main'); b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); }
+      }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 900);
     };
   });
   $('.typed').onsubmit = (e) => {

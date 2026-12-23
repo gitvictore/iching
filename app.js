@@ -1,5 +1,5 @@
 // Draws one reading. `reading` comes from buildReading(), `t` from i18n/<lang>.json, `defs` from i18n/definitions.<lang>.json.
-import { render } from './md.js';
+import { render } from './md.js?v=mxznuj8z';
 
 // Listeners belong to the reading on screen and go away when the next one is drawn.
 let life = new AbortController();
@@ -31,8 +31,28 @@ export function bare(t) {
   controls(t);
 }
 
+// A page that isn't a reading: `html` for the top and the text, and `toc` for the contents list
+export function showPage({ hero = '', html, toc = [] }, t, defs = [], opts = {}) {
+  bare(t);
+  $('header b').innerHTML = `<a href="#/">${esc(t.site)}</a>`;
+  $('.hero').innerHTML = hero; $('#main').innerHTML = html; $('#result').innerHTML = '';
+  finish(toc, t, defs, opts);
+}
+function finish(toc, t, defs, opts) {
+  authors(t);
+  define(t, defs, opts);
+  contents(toc, t);
+  document.documentElement.classList.toggle('no-toc', !toc.length);
+  document.documentElement.classList.toggle('no-marks', !$('main mark'));
+  on(document, 'click', (e) => {                         // only in the preview, where the other pages don't exist
+    if (!e.target.closest('a[data-note][href="#"]')) return;
+    e.preventDefault();
+    toast(t.later);
+  });
+}
+
 export function show(reading, t, defs, opts = {}) {
-  life.abort(); life = new AbortController();
+  bare(t);
   const { primary, result, values, focus } = reading;
   const spoken = (h, vals) => t.drawing.replace('{n}', h.n).replace('{title}', h.title) + ' ' +
     vals.map((v) => (v % 2 ? t.solid : t.broken) + (v === 6 || v === 9 ? `, ${t.changing}` : '')).join('; ') + '.';
@@ -44,7 +64,8 @@ export function show(reading, t, defs, opts = {}) {
     (focus.note ? `<p class="focus">${esc(focus.note).replace(/^★/, '<span class="star">★</span>')}</p>` : '');
 
   const main = render(reading.main, 'm');
-  $('#main').innerHTML = main.html;
+  const whole = (h) => (opts.whole ? `<p class="whole"><a href="${opts.whole(h.n)}">${esc(t.whole.replace('{name}', `${h.n} · ${h.title}`))}</a></p>` : '');
+  $('#main').innerHTML = main.html + whole(primary);
   const toc = [...main.toc];
   $('#result').innerHTML = '';
   if (result) {
@@ -52,18 +73,10 @@ export function show(reading, t, defs, opts = {}) {
     $('#result').innerHTML = `<details class="result${reading.leads ? ' leads" open' : '"'}><summary>${hexagram(bits, focus.resultStar || null, spoken(result, bits))}
       <h2 id="result-title"><span>${esc(t.resulting)}</span>${result.n} · ${esc(result.title)}</h2>
       <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-      <p>${esc(reading.leads ? t.resultingLeads : reading.both ? t.resultingBoth : t.resultingNote)}</p></summary><div class="body">${r.html}</div></details>`;
+      <p>${esc(reading.leads ? t.resultingLeads : reading.both ? t.resultingBoth : t.resultingNote)}</p></summary><div class="body">${r.html}${whole(result)}</div></details>`;
     toc.push({ id: 'result-title', text: `${result.n} · ${result.title}`, depth: 0 });
   }
-  authors(t);
-  define(t, defs, opts);
-  contents(toc, t);
-  controls(t);
-  on(document, 'click', (e) => {
-    if (!e.target.closest('a[data-note]')) return;
-    e.preventDefault();
-    toast(t.later);
-  });
+  finish(toc, t, defs, opts);
 }
 
 // Each author folds. What you fold stays folded on this device, in both hexagrams.
@@ -89,7 +102,7 @@ let toastTimer;
 function toast(text) { $('#toast').textContent = text; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('#toast').textContent = ''; }, 2800); }
 
 // ⓘ on the first use of each term in each author's section
-function define(t, defs, { draft }) {
+function define(t, defs, { draft, link }) {
   for (const section of document.querySelectorAll('.author')) for (const d of defs) {
     if (d.only && !d.only.includes(section.dataset.author)) continue;
     const re = new RegExp(`\\b(?:${d.match})\\b`, d.case ? '' : 'i');
@@ -112,6 +125,8 @@ function define(t, defs, { draft }) {
     clearTimeout(timer);
     const d = defs.find((x) => x.id === b.dataset.def);
     tip.innerHTML = `<b>${esc(d.title)}</b><p>${esc(d.text).replace(/\*(.+?)\*/g, '<i>$1</i>')}</p>${draft ? `<small>${esc(t.draft)}</small>` : ''}`;
+    const to = link && d.note && link(d.note);
+    if (to) tip.insertAdjacentHTML('beforeend', `<a href="${esc(to)}">${esc(t.more)}</a>`);
     tip.hidden = false; shown = b;
     const r = b.getClientRects()[0], w = tip.offsetWidth, h = tip.offsetHeight, below = r.bottom + 10 + h < innerHeight;
     tip.style.left = `${Math.max(16, Math.min(r.left, document.documentElement.clientWidth - w - 16)) + scrollX}px`;
@@ -124,19 +139,31 @@ function define(t, defs, { draft }) {
     on(b, 'pointerdown', () => { wasOn = shown; });
     on(b, 'focus', () => open(b));
     on(b, 'blur', later);
+    on(b, 'keydown', (e) => { const a = $('a', tip); if (e.key === 'Tab' && !e.shiftKey && shown === b && a) { e.preventDefault(); a.focus(); clearTimeout(timer); } });
     on(b, 'click', (e) => { if (e.detail && wasOn === b && matchMedia('(hover: none)').matches) hide(); else open(b); });
   }
+  on(tip, 'mousedown', (e) => e.preventDefault());       // keeps the tip open while its link is pressed
+  on(tip, 'click', (e) => { if (e.target.closest('a')) hide(); });
+  on(tip, 'keydown', (e) => { if (e.key === 'Tab' || e.key === 'Escape') { e.preventDefault(); const b = shown; b.focus(); hide(); } });
   on(tip, 'pointerenter', () => clearTimeout(timer));
   on(tip, 'pointerleave', (e) => e.pointerType === 'mouse' && later());
   on(document, 'pointerdown', (e) => { if (shown && !e.target.closest('.term,#tip')) hide(); });
   on(document, 'keydown', (e) => { if (e.key === 'Escape') hide(); });
 }
 
+// Goes to a heading, unfolding what it sits in
+export function jump(id, behavior = 'auto') {
+  const h = document.getElementById(id);
+  for (let d = h.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
+  h.scrollIntoView({ behavior }); h.focus({ preventScroll: true });
+}
+
 function contents(toc, t) {
   const wide = matchMedia('(min-width: 960px)'), wrap = $('.wrap'), dialog = $('dialog'), btn = $('#toc');
   const name = (x) => (/ LINE/.test(x.text) ? x.text[0] + x.text.slice(1).toLowerCase() : x.text);
+  toc = toc.filter((x) => x.depth < 3);
   const list = `<ol>${toc.map((x) => `<li class="t${x.depth}"><a href="#${x.id}"><span>${esc(name(x))}${x.star ? ' <span class="star" aria-label="focus line">★</span>' : ''}</span></a></li>`).join('')}</ol>`;
-  for (const nav of document.querySelectorAll('nav')) nav.innerHTML = list;
+  for (const nav of document.querySelectorAll('.toc')) nav.innerHTML = list;
   $('dialog span').textContent = t.contents; $('dialog button').textContent = t.close;
   let shown = store.get('toc') !== 'closed';
   const sync = () => { wrap.classList.toggle('toc-open', shown); btn.setAttribute('aria-expanded', wide.matches ? shown : dialog.open); };
@@ -148,19 +175,17 @@ function contents(toc, t) {
   on(dialog, 'click', (e) => { if (e.target === dialog || e.target.closest('button')) dialog.close(); });
   on(wide, 'change', () => { if (dialog.open) dialog.close(); sync(); });
   on(document, 'click', (e) => {
-    const a = e.target.closest('nav a'); if (!a) return;
+    const a = e.target.closest('.toc a'); if (!a) return;
     e.preventDefault();
     if (dialog.open) dialog.close();
-    const h = document.getElementById(a.getAttribute('href').slice(1));
-    for (let d = h.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
-    h.scrollIntoView(); h.focus({ preventScroll: true });
+    jump(a.getAttribute('href').slice(1));
   });
   const heads = toc.map((x) => document.getElementById(x.id)); let queued = false;
   const tucked = (h) => h.closest('details:not([open])') && !h.closest('summary');      // inside a folded author
   const spy = () => {
     queued = false;
     let k = -1; heads.forEach((h, i) => { if (!tucked(h) && h.getBoundingClientRect().top < 130) k = i; });
-    for (const nav of document.querySelectorAll('nav')) nav.querySelectorAll('a').forEach((a, i) => (i === k ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+    for (const nav of document.querySelectorAll('.toc')) nav.querySelectorAll('a').forEach((a, i) => (i === k ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
   };
   on(window, 'scroll', () => { if (!queued) { queued = true; requestAnimationFrame(spy); } }, { passive: true });
   sync(); spy();
@@ -170,6 +195,7 @@ const host = document.documentElement.dataset.theme;      // set when the page i
 function controls(t) {
   const root = document.documentElement, hl = $('#hl'), th = $('#theme');
   $('.label', hl).textContent = t.highlights; $('.label', $('#toc')).textContent = t.contents;
+  const browse = $('#browse'); $('.label', browse).textContent = t.browse.title; browse.setAttribute('aria-label', t.browse.title);
   hl.setAttribute('aria-label', t.highlights); $('#toc').setAttribute('aria-label', t.contents);
   let marks = store.get('highlights') !== 'off';
   const setMarks = () => { root.classList.toggle('no-hl', !marks); hl.setAttribute('aria-pressed', marks); };

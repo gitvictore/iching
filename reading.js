@@ -158,7 +158,7 @@ function section(md, title, level) {
   return out.join('\n').trim();
 }
 
-function nameLine(md, n) {
+export function nameLine(md, n) {
   const fm = (md.match(/^---\n([\s\S]*?)\n---/) || [, ''])[1];
   if (/walker_title:/.test(fm)) {
     const line = md.split('\n').find((l) => l.startsWith(`**${n} · `));
@@ -345,3 +345,7 @@ export async function buildReading(castText, read, given = null) {
   return { cast: [hex, ...lines].join('.'), hex, lines, values, focus, leads, both: n === 3 && !leads, missing,
     main, primary: await name(hex), result: result && { ...(await name(result)), text: after, bits: linesOf(result) } };
 }
+
+// The lower and upper trigram of a hexagram, with each one's note, and its lines from the bottom up (7 solid, 8 broken)
+export const trigramsOf = (n) => KW[n - 1].map((name) => { const [file, symbol] = TRIGRAM_NOTE[name]; return { name, symbol, file, title: file.split(' - ')[2] }; });
+export const valuesOf = (n) => [...linesOf(n)].map((b) => (b === '1' ? 7 : 8));

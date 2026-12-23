@@ -54,10 +54,29 @@
     "opening": "Opening…",
     "wrong": "That password didn’t work. Check the spelling and capital letters.",
     "offline": "The site couldn’t load. Check your connection and try again.",
-    "badLink": "This link doesn’t lead to a reading. A cast looks like 39.5.",
+    "badLink": "This link doesn’t lead anywhere. A reading looks like 39.5.",
     "forget": "Lock and forget this device"
   },
   "define": "What does “{term}” mean?",
   "draft": "Draft wording, for your approval",
+  "more": "Read more in the glossary",
+  "whole": "Everything the books say about {name}",
+  "browse": {
+    "title": "Browse",
+    "hexagrams": "Hexagrams",
+    "glossary": "Glossary",
+    "books": "Books",
+    "hexagramsLead": "All 64 hexagrams, each with the full notes from the four books.",
+    "booksLead": "The longer chapters: introductions, history, and essays.",
+    "find": "Find by number or name",
+    "none": "No hexagram matches that.",
+    "hexagram": "Hexagram {n}",
+    "below": "Below",
+    "above": "Above",
+    "previous": "Previous",
+    "next": "Next",
+    "figure": "Figure from the book",
+    "nav": "Browse the books"
+  },
   "later": "This page comes later, with the full site."
 }
