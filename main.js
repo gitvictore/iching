@@ -1,16 +1,16 @@
 // Starts the site: asks for the password, then shows the casting page, or the reading named in the address, such as #/39.5
-import { bare, jump, show, esc } from './app.js?v=mxzuymr1';
-import { browse } from './browse.js?v=mxzuymr1';
-import { addresses } from './links.js?v=mxzuymr1';
-import { links } from './md.js?v=mxzuymr1';
-import { showCast } from './cast.js?v=mxzuymr1';
-import { buildReading } from './reading.js?v=mxzuymr1';
-import { add, find, showReadings, when } from './readings.js?v=mxzuymr1';
-import { makeKey, openVault, remembered, remember, forget } from './vault.js?v=mxzuymr1';
+import { bare, jump, show, esc } from './app.js?v=mxzvjix4';
+import { browse } from './browse.js?v=mxzvjix4';
+import { addresses } from './links.js?v=mxzvjix4';
+import { links } from './md.js?v=mxzvjix4';
+import { showCast } from './cast.js?v=mxzvjix4';
+import { buildReading } from './reading.js?v=mxzvjix4';
+import { add, find, showReadings, when } from './readings.js?v=mxzvjix4';
+import { makeKey, openVault, remembered, remember, forget } from './vault.js?v=mxzvjix4';
 
 const $ = (s) => document.querySelector(s);
 const get = async (path, opts) => { const r = await fetch(path, opts); if (!r.ok) throw new Error(`${path}: ${r.status}`); return r; };
-const t = await (await get('i18n/en.json?v=mxzuymr1')).json();
+const t = await (await get('i18n/en.json?v=mxzvjix4')).json();
 const form = $('#lock form'), field = $('#password'), note = $('#lock-note'), button = $('#lock button');
 let vault, addressOf, opening = null;                   // the saved reading being opened: its question is never in the address
 
