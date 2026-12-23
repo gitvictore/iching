@@ -49,7 +49,7 @@
     "lineIs": "{line} linha: {kind}.",
     "next": "Toque para a linha {n} de 6.",
     "match": "Jogue as suas moedas e toque nestas até ficarem iguais.",
-    "wouldBe": "A {line} linha seria {kind}.",
+    "wouldBe": "{line} linha: seria {kind}.",
     "toss": "Jogar as três moedas",
     "coinHeads": "Moeda {n}: cara, quatro caracteres. Toque para virar",
     "coinTails": "Moeda {n}: coroa, dois caracteres. Toque para virar",
