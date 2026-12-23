@@ -1,0 +1,35 @@
+{
+  "site": "I Ching",
+  "contents": "Contents",
+  "close": "Close",
+  "highlights": "Highlights",
+  "theme": { "auto": "Theme: same as device", "light": "Theme: light", "dark": "Theme: dark" },
+  "changing": "changing",
+  "line": "line",
+  "solid": "solid (yang)",
+  "broken": "yielding (yin)",
+  "drawing": "Hexagram {n}, {title}. From the bottom:",
+  "resulting": "Resulting hexagram",
+  "resultingNote": "This is the hexagram your changing lines lead to. Read it as background, a direction things may lean, not as a second answer. The main hexagram and its changing lines carry the reading.",
+  "resultingLeads": "This time the changing lines point here: this hexagram leads. Give it the most weight. The main hexagram shows where things stand now.",
+  "resultingBoth": "Read this judgment too, but let the main hexagram lead.",
+  "authors": {
+    "Reifler": "Traditional verses, then their meaning for work, love, and spirit.",
+    "Walker": "A short, modern retelling. Easy to read and freely adapted.",
+    "DeKorne": "A psychological view: the oracle as a guide to inner work.",
+    "Hatcher": "A close translation from the Chinese, with notes. The most advanced."
+  },
+  "lock": {
+    "password": "Password",
+    "remember": "Remember on this device",
+    "open": "Open",
+    "opening": "Opening…",
+    "wrong": "That password didn’t work. Check the spelling and capital letters.",
+    "offline": "The site couldn’t load. Check your connection and try again.",
+    "badLink": "This link doesn’t lead to a reading. A cast looks like 39.5.",
+    "forget": "Lock and forget this device"
+  },
+  "define": "What does “{term}” mean?",
+  "draft": "Draft wording, for your approval",
+  "later": "This page comes later, with the full site."
+}

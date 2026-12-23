@@ -1,0 +1,178 @@
+// Draws one reading. `reading` comes from buildReading(), `t` from i18n/<lang>.json, `defs` from i18n/definitions.<lang>.json.
+import { render } from './md.js';
+
+// Listeners belong to the reading on screen and go away when the next one is drawn.
+let life = new AbortController();
+const on = (el, type, fn, opts) => el.addEventListener(type, fn, { ...opts, signal: life.signal });
+
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
+
+function hexagram(values, star, label) {
+  const marked = values.some((v) => v === 6 || v === 9) || star;
+  let o = '';
+  values.forEach((v, i) => {
+    const y = (5 - i) * 21 + 4;
+    o += v === 7 || v === 9 ? `<rect class="bar" x="0" y="${y}" width="132" height="13" rx="2.5"/>`
+      : `<rect class="bar" x="0" y="${y}" width="57" height="13" rx="2.5"/><rect class="bar" x="75" y="${y}" width="57" height="13" rx="2.5"/>`;
+    if (v === 9) o += `<circle class="mark" cx="150" cy="${y + 6.5}" r="5.6"/>`;
+    if (v === 6) o += `<path class="mark" d="M145 ${y + 1.5}l10 10m0-10l-10 10"/>`;
+    if (star === i + 1) o += `<text class="hex-star" x="${v === 6 || v === 9 ? 163 : 142}" y="${y + 12.5}">★</text>`;
+  });
+  return `<svg class="hexagram" viewBox="0 0 ${marked ? 182 : 132} 126" role="img" aria-label="${esc(label)}">${o}</svg>`;
+}
+
+export function show(reading, t, defs, opts = {}) {
+  life.abort(); life = new AbortController();
+  const { primary, result, values, focus } = reading;
+  const spoken = (h, vals) => t.drawing.replace('{n}', h.n).replace('{title}', h.title) + ' ' +
+    vals.map((v) => (v % 2 ? t.solid : t.broken) + (v === 6 || v === 9 ? `, ${t.changing}` : '')).join('; ') + '.';
+  const [, han = '', pinyin = ''] = primary.line.match(/· ([\u3400-\u9fff]+) .*?\*\* \((.+)\)$/) || [];
+
+  $('header b').innerHTML = `${esc(t.site)}<span>${esc(reading.cast)}</span>`;
+  $('.hero').innerHTML = hexagram(values, typeof focus.star === 'number' ? focus.star : null, spoken(primary, values)) +
+    `<div><span class="han" lang="zh" aria-hidden="true">${han}</span><h1 id="top"><span>${primary.n}</span>${esc(primary.title)}</h1>${pinyin ? `<p class="pinyin">${esc(pinyin)}</p>` : ''}</div>` +
+    (focus.note ? `<p class="focus">${esc(focus.note).replace(/^★/, '<span class="star">★</span>')}</p>` : '');
+
+  const main = render(reading.main, 'm');
+  $('#main').innerHTML = main.html;
+  const toc = [...main.toc];
+  $('#result').innerHTML = '';
+  if (result) {
+    const r = render(result.text, 'r', 1), bits = [...result.bits].map((b) => (b === '1' ? 7 : 8));
+    $('#result').innerHTML = `<details class="result${reading.leads ? ' leads" open' : '"'}><summary>${hexagram(bits, focus.resultStar || null, spoken(result, bits))}
+      <h2 id="result-title"><span>${esc(t.resulting)}</span>${result.n} · ${esc(result.title)}</h2>
+      <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      <p>${esc(reading.leads ? t.resultingLeads : reading.both ? t.resultingBoth : t.resultingNote)}</p></summary><div class="body">${r.html}</div></details>`;
+    toc.push({ id: 'result-title', text: `${result.n} · ${result.title}`, depth: 0 });
+  }
+  authors(t);
+  define(t, defs, opts);
+  contents(toc, t);
+  controls(t);
+  on(document, 'click', (e) => {
+    if (!e.target.closest('a[data-note]')) return;
+    e.preventDefault();
+    toast(t.later);
+  });
+}
+
+// Each author folds. What you fold stays folded on this device, in both hexagrams.
+function authors(t) {
+  const folded = new Set((store.get('folded') || '').split(',').filter(Boolean));
+  const all = [...document.querySelectorAll('.author')];
+  for (const d of all) {
+    const name = d.dataset.author, p = document.createElement('p');
+    p.textContent = t.authors[name];
+    $('summary', d).append(p);
+    d.open = !folded.has(name);
+    on($('summary', d), 'click', (e) => {
+      e.preventDefault();
+      const open = !d.open;
+      for (const x of all) if (x.dataset.author === name) x.open = open;
+      if (open) folded.delete(name); else folded.add(name);
+      store.set('folded', [...folded].join(','));
+    });
+  }
+}
+
+let toastTimer;
+function toast(text) { $('#toast').textContent = text; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('#toast').textContent = ''; }, 2800); }
+
+// ⓘ on the first use of each term in each author's section
+function define(t, defs, { draft }) {
+  for (const section of document.querySelectorAll('.author')) for (const d of defs) {
+    if (d.only && !d.only.includes(section.dataset.author)) continue;
+    const re = new RegExp(`\\b(?:${d.match})\\b`, d.case ? '' : 'i');
+    const walk = document.createTreeWalker(section, NodeFilter.SHOW_TEXT, { acceptNode: (n) =>
+      n.parentElement.closest('h1,h2,h3,h4,h5,h6,a,button') || !re.test(n.data) ? NodeFilter.FILTER_SKIP : NodeFilter.FILTER_ACCEPT });
+    const node = walk.nextNode();
+    if (!node) continue;
+    const m = node.data.match(re), rest = node.splitText(m.index), b = document.createElement('button');
+    rest.data = rest.data.slice(m[0].length);
+    b.className = 'term'; b.type = 'button'; b.dataset.def = d.id;
+    b.setAttribute('aria-describedby', 'tip');
+    b.append(m[0]);
+    const i = document.createElement('i'); i.textContent = 'ⓘ'; i.setAttribute('aria-hidden', 'true'); b.append(i);
+    rest.before(b);
+  }
+  const tip = $('#tip'); let shown = null, timer, wasOn = null;
+  tip.hidden = true;
+  const hide = () => { tip.hidden = true; shown = null; };
+  const open = (b) => {
+    clearTimeout(timer);
+    const d = defs.find((x) => x.id === b.dataset.def);
+    tip.innerHTML = `<b>${esc(d.title)}</b><p>${esc(d.text).replace(/\*(.+?)\*/g, '<i>$1</i>')}</p>${draft ? `<small>${esc(t.draft)}</small>` : ''}`;
+    tip.hidden = false; shown = b;
+    const r = b.getClientRects()[0], w = tip.offsetWidth, h = tip.offsetHeight, below = r.bottom + 10 + h < innerHeight;
+    tip.style.left = `${Math.max(16, Math.min(r.left, document.documentElement.clientWidth - w - 16)) + scrollX}px`;
+    tip.style.top = `${(below ? b.getBoundingClientRect().bottom + 8 : r.top - h - 8) + scrollY}px`;
+  };
+  const later = () => { clearTimeout(timer); timer = setTimeout(hide, 180); };
+  for (const b of document.querySelectorAll('.term')) {
+    on(b, 'pointerenter', (e) => e.pointerType === 'mouse' && open(b));
+    on(b, 'pointerleave', (e) => e.pointerType === 'mouse' && document.activeElement !== b && later());
+    on(b, 'pointerdown', () => { wasOn = shown; });
+    on(b, 'focus', () => open(b));
+    on(b, 'blur', later);
+    on(b, 'click', (e) => { if (e.detail && wasOn === b && matchMedia('(hover: none)').matches) hide(); else open(b); });
+  }
+  on(tip, 'pointerenter', () => clearTimeout(timer));
+  on(tip, 'pointerleave', (e) => e.pointerType === 'mouse' && later());
+  on(document, 'pointerdown', (e) => { if (shown && !e.target.closest('.term,#tip')) hide(); });
+  on(document, 'keydown', (e) => { if (e.key === 'Escape') hide(); });
+}
+
+function contents(toc, t) {
+  const wide = matchMedia('(min-width: 960px)'), wrap = $('.wrap'), dialog = $('dialog'), btn = $('#toc');
+  const name = (x) => (/ LINE/.test(x.text) ? x.text[0] + x.text.slice(1).toLowerCase() : x.text);
+  const list = `<ol>${toc.map((x) => `<li class="t${x.depth}"><a href="#${x.id}"><span>${esc(name(x))}${x.star ? ' <span class="star" aria-label="focus line">★</span>' : ''}</span></a></li>`).join('')}</ol>`;
+  for (const nav of document.querySelectorAll('nav')) nav.innerHTML = list;
+  $('dialog span').textContent = t.contents; $('dialog button').textContent = t.close;
+  let shown = store.get('toc') !== 'closed';
+  const sync = () => { wrap.classList.toggle('toc-open', shown); btn.setAttribute('aria-expanded', wide.matches ? shown : dialog.open); };
+  on(btn, 'click', () => {
+    if (wide.matches) { shown = !shown; store.set('toc', shown ? 'open' : 'closed'); } else dialog.showModal();
+    sync();
+  });
+  on(dialog, 'close', sync);
+  on(dialog, 'click', (e) => { if (e.target === dialog || e.target.closest('button')) dialog.close(); });
+  on(wide, 'change', () => { if (dialog.open) dialog.close(); sync(); });
+  on(document, 'click', (e) => {
+    const a = e.target.closest('nav a'); if (!a) return;
+    e.preventDefault();
+    if (dialog.open) dialog.close();
+    const h = document.getElementById(a.getAttribute('href').slice(1));
+    for (let d = h.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
+    h.scrollIntoView(); h.focus({ preventScroll: true });
+  });
+  const heads = toc.map((x) => document.getElementById(x.id)); let queued = false;
+  const tucked = (h) => h.closest('details:not([open])') && !h.closest('summary');      // inside a folded author
+  const spy = () => {
+    queued = false;
+    let k = -1; heads.forEach((h, i) => { if (!tucked(h) && h.getBoundingClientRect().top < 130) k = i; });
+    for (const nav of document.querySelectorAll('nav')) nav.querySelectorAll('a').forEach((a, i) => (i === k ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+  };
+  on(window, 'scroll', () => { if (!queued) { queued = true; requestAnimationFrame(spy); } }, { passive: true });
+  sync(); spy();
+}
+
+const host = document.documentElement.dataset.theme;      // set when the page is shown inside another app
+function controls(t) {
+  const root = document.documentElement, hl = $('#hl'), th = $('#theme');
+  $('.label', hl).textContent = t.highlights; $('.label', $('#toc')).textContent = t.contents;
+  hl.setAttribute('aria-label', t.highlights); $('#toc').setAttribute('aria-label', t.contents);
+  let marks = store.get('highlights') !== 'off';
+  const setMarks = () => { root.classList.toggle('no-hl', !marks); hl.setAttribute('aria-pressed', marks); };
+  on(hl, 'click', () => { marks = !marks; store.set('highlights', marks ? 'on' : 'off'); setMarks(); });
+  const order = ['auto', 'light', 'dark'];
+  let theme = order.includes(store.get('theme')) ? store.get('theme') : 'auto';
+  const icon = { auto: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>', light: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3L7 7M17 17l1.7 1.7M5.3 18.7L7 17M17 7l1.7-1.7"/>', dark: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>' };
+  const setTheme = () => {
+    if (theme !== 'auto') root.dataset.theme = theme; else if (host) root.dataset.theme = host; else delete root.dataset.theme;
+    th.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icon[theme]}</svg>`; th.setAttribute('aria-label', t.theme[theme]); th.title = t.theme[theme];
+  };
+  on(th, 'click', () => { theme = order[(order.indexOf(theme) + 1) % 3]; store.set('theme', theme); setTheme(); toast(t.theme[theme]); });
+  setMarks(); setTheme();
+}

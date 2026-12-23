@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en" class="locked">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>I Ching</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="lock"><form><h1></h1><label for="password"></label>
+<input id="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="lock-note">
+<label class="remember"><input id="remember" type="checkbox" checked><span></span></label>
+<button type="submit"></button><p id="lock-note" role="status"></p></form></div>
+<header><div><b></b>
+<button id="hl" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pen" d="M9 14.5L17.2 4.6a1.6 1.6 0 0 1 2.3-.1l1 .9a1.6 1.6 0 0 1 0 2.3L11.5 17z"/><path d="M9 14.5l-1.6 3.2 1 .9L11.500 17M3 21h18"/><path class="off" d="M4 4l16 16"/></svg><span class="label"></span></button>
+<button id="theme" type="button"></button>
+<button id="toc" type="button" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.500 6h.01M4.500 12h.01M4.500 18h.01"/></svg><span class="label"></span></button>
+</div></header>
+<div class="wrap toc-open">
+<main><div class="hero"></div><div id="main"></div><div id="result"></div></main>
+<aside><nav aria-label="Contents"></nav></aside>
+</div>
+<dialog aria-label="Contents"><div><span></span><button type="button"></button></div><nav aria-label="Contents"></nav></dialog>
+<div id="tip" role="tooltip" hidden></div>
+<div id="toast" role="status"></div>
+<footer><button id="forget" type="button"></button></footer>
+<script type="module" src="main.js"></script>
+</body>
+</html>
