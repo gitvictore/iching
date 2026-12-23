@@ -1,17 +1,18 @@
 // Starts the site: asks for the password, then shows the casting page, or the reading named in the address, such as #/39.5
-import { bare, jump, show, esc } from './app.js?v=mxznuj8z';
-import { browse } from './browse.js?v=mxznuj8z';
-import { addresses } from './links.js?v=mxznuj8z';
-import { links } from './md.js?v=mxznuj8z';
-import { showCast } from './cast.js?v=mxznuj8z';
-import { buildReading } from './reading.js?v=mxznuj8z';
-import { makeKey, openVault, remembered, remember, forget } from './vault.js?v=mxznuj8z';
+import { bare, jump, show, esc } from './app.js?v=mxznzsn5';
+import { browse } from './browse.js?v=mxznzsn5';
+import { addresses } from './links.js?v=mxznzsn5';
+import { links } from './md.js?v=mxznzsn5';
+import { showCast } from './cast.js?v=mxznzsn5';
+import { buildReading } from './reading.js?v=mxznzsn5';
+import { add, find, showReadings, when } from './readings.js?v=mxznzsn5';
+import { makeKey, openVault, remembered, remember, forget } from './vault.js?v=mxznzsn5';
 
 const $ = (s) => document.querySelector(s);
 const get = async (path, opts) => { const r = await fetch(path, opts); if (!r.ok) throw new Error(`${path}: ${r.status}`); return r; };
-const t = await (await get('i18n/en.json?v=mxznuj8z')).json();
+const t = await (await get('i18n/en.json?v=mxznzsn5')).json();
 const form = $('#lock form'), field = $('#password'), note = $('#lock-note'), button = $('#lock button');
-let vault, addressOf, asked = null;                                // the question of the cast just made: never in the address
+let vault, addressOf, opening = null;                   // the saved reading being opened: its question is never in the address
 
 $('#lock h1').textContent = t.site;
 $('#lock label[for=password]').textContent = t.lock.password;
@@ -37,16 +38,18 @@ async function route() {
     const cast = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
     if (!cast) { castPage(); return; }
     if (/^[a-z]/.test(cast)) {
-      const place = await browse(cast, vault, t, addressOf, () => mine === turn);
+      const place = cast === 'readings' ? showReadings(t, vault.index.titles, (id) => { opening = id; }) : await browse(cast, vault, t, addressOf, () => mine === turn);
       if (!place) return;                               // another page was opened meanwhile
       document.documentElement.classList.remove('casting'); $('#cast').hidden = true; $('#toast').textContent = '';
       document.title = `${place.title} · ${t.site}`;
       if (place.id && y === null) jump(place.id, 'instant'); else top();
       return;
     }
+    if (opening) { history.replaceState({ id: opening }, ''); opening = null; }      // so that reloading or going back still finds the question
     const reading = await buildReading(cast, vault.read);
     if (mine !== turn) return;
-    show(reading, t, vault.index.definitions, { draft: vault.index.draft, link: addressOf, whole: (n) => `#/hexagrams/${n}`, question: asked && asked.cast === reading.cast ? asked.question : '' });
+    const found = find(history.state?.id), saved = found?.cast === reading.cast ? found : null;
+    show(reading, t, vault.index.definitions, { draft: vault.index.draft, link: addressOf, whole: (n) => `#/hexagrams/${n}`, question: saved?.question, when: saved && when(saved) });
     document.documentElement.classList.remove('casting'); $('#cast').hidden = true;
     document.title = `${reading.cast} · ${t.site}`; $('#toast').textContent = '';
     top();
@@ -60,14 +63,16 @@ function castPage() {
   $('#cast').hidden = false; $('header b').innerHTML = `<a href="#/">${esc(t.site)}</a>`;
   document.title = t.site;
   bare(t);
-  showCast($('#cast'), t, vault.index.titles, (to, question) => { asked = { cast: to, question }; if (location.hash === `#/${to}`) route(); else location.hash = `#/${to}`; });
+  showCast($('#cast'), t, vault.index.titles, (to, question) => {
+    opening = add(to, question);
+    if (location.hash === `#/${to}`) route(); else location.hash = `#/${to}`; });
   scrollTo({ top: 0, behavior: 'instant' });
 }
 addEventListener('hashchange', route);
 // Going back returns to the same place on the page
 history.scrollRestoration = 'manual';
 let saving;
-const save = () => { clearTimeout(saving); try { history.replaceState({ y: scrollY }, ''); } catch { /* Safari limits how often */ } };
+const save = () => { clearTimeout(saving); try { history.replaceState({ ...history.state, y: scrollY }, ''); } catch { /* Safari limits how often */ } };
 addEventListener('popstate', (e) => { back = e.state?.y ?? null; clearTimeout(saving); });
 addEventListener('scroll', () => { clearTimeout(saving); saving = setTimeout(save, 200); }, { passive: true });
 addEventListener('click', (e) => { if (vault && e.target.closest('a[href^="#/"]')) save(); }, true);

@@ -78,5 +78,25 @@
     "figure": "Figure from the book",
     "nav": "Browse the books"
   },
+  "readings": {
+    "title": "Past readings",
+    "lead": "Your casts are saved here, on this device only. Nothing is sent anywhere.",
+    "none": "No readings yet. Each cast you open is added here.",
+    "delete": "Delete {name}",
+    "deleted": "Reading deleted.",
+    "deletedAll": "All readings deleted.",
+    "undo": "Undo",
+    "restored": "Put back.",
+    "backup": "Backup",
+    "backupNote": "Browsers can clear this list after a while without visits, and Safari often does. Save a backup file now and then. It includes your questions, so keep it somewhere private.",
+    "export": "Save a backup",
+    "import": "Open a backup",
+    "imported": "Readings added: {added}. Already here: {had}.",
+    "badFile": "That file isn’t a backup from this site.",
+    "unsaved": "This browser won’t let the site store readings, so they will be gone when you close the page.",
+    "deleteAll": "Delete all readings",
+    "sure": "Delete every reading on this device?",
+    "keep": "Keep them"
+  },
   "later": "This page comes later, with the full site."
 }

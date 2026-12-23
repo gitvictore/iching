@@ -1,5 +1,5 @@
 // Draws one reading. `reading` comes from buildReading(), `t` from i18n/<lang>.json, `defs` from i18n/definitions.<lang>.json.
-import { render } from './md.js?v=mxznuj8z';
+import { render } from './md.js?v=mxznzsn5';
 
 // Listeners belong to the reading on screen and go away when the next one is drawn.
 let life = new AbortController();
@@ -59,7 +59,8 @@ export function show(reading, t, defs, opts = {}) {
   const [, han = '', pinyin = ''] = primary.line.match(/· ([\u3400-\u9fff]+) .*?\*\* \((.+)\)$/) || [];
 
   $('header b').innerHTML = `<a href="#/">${esc(t.site)}</a><span>${esc(reading.cast)}</span>`;
-  $('.hero').innerHTML = (opts.question ? `<p class="question"><b>${esc(t.yourQuestion)}</b>${esc(opts.question)}</p>` : '') + hexagram(values, typeof focus.star === 'number' ? focus.star : null, spoken(primary, values)) +
+  const asked = [opts.question && t.yourQuestion, opts.when].filter(Boolean).join(' · ');
+  $('.hero').innerHTML = (asked ? `<p class="question"><b>${esc(asked)}</b>${esc(opts.question || '')}</p>` : '') + hexagram(values, typeof focus.star === 'number' ? focus.star : null, spoken(primary, values)) +
     `<div><span class="han" lang="zh" aria-hidden="true">${han}</span><h1 id="top"><span>${primary.n}</span>${esc(primary.title)}</h1>${pinyin ? `<p class="pinyin">${esc(pinyin)}</p>` : ''}</div>` +
     (focus.note ? `<p class="focus">${esc(focus.note).replace(/^★/, '<span class="star">★</span>')}</p>` : '');
 
@@ -195,7 +196,7 @@ const host = document.documentElement.dataset.theme;      // set when the page i
 function controls(t) {
   const root = document.documentElement, hl = $('#hl'), th = $('#theme');
   $('.label', hl).textContent = t.highlights; $('.label', $('#toc')).textContent = t.contents;
-  const browse = $('#browse'); $('.label', browse).textContent = t.browse.title; browse.setAttribute('aria-label', t.browse.title);
+  for (const [id, name] of [['#browse', t.browse.title], ['#past', t.readings.title]]) { $('.label', $(id)).textContent = name; $(id).setAttribute('aria-label', name); $(id).title = name; }
   hl.setAttribute('aria-label', t.highlights); $('#toc').setAttribute('aria-label', t.contents);
   let marks = store.get('highlights') !== 'off';
   const setMarks = () => { root.classList.toggle('no-hl', !marks); hl.setAttribute('aria-pressed', marks); };
