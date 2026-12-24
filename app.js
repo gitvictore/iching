@@ -1,5 +1,5 @@
 // Draws one reading. `reading` comes from buildReading(), `t` from i18n/<lang>.json, `defs` from i18n/definitions.<lang>.json.
-import { render } from './md.js?v=my1k7n8b';
+import { render } from './md.js?v=my1nqqes';
 
 // Listeners belong to the reading on screen and go away when the next one is drawn.
 let life = new AbortController();
@@ -95,7 +95,7 @@ export function show(reading, t, defs, opts = {}) {
       <h2 id="result-title"><span>${esc(t.resulting)}</span>${result.n} · ${esc(result.title)}${focus.lead === 'result' ? star : ''}${chinese(result, 'span')}</h2>
       <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
       <p>${esc(reading.leads ? t.resultingLeads : reading.both ? t.resultingBoth : t.resultingNote)}</p></summary><div class="body">${r.html}${whole(result)}</div></details>`;
-    toc.push(tocHexagram('result-title', result.n, result.title));
+    toc.push(tocHexagram('result-title', result.n, result.title), ...r.toc);
   }
   finish(toc, t, defs, opts);
   if (result) on($('.hero .to'), 'click', (e) => { e.preventDefault(); jump('result-title'); });
@@ -209,10 +209,13 @@ function contents(toc, t) {
     jump(a.getAttribute('href').slice(1));
   });
   const heads = toc.map((x) => document.getElementById(x.id)); let queued = false;
-  const tucked = (h) => h.closest('details:not([open])') && !h.closest('summary');      // inside a folded author
+  const tucked = (h) => {                                // inside a folded author or a folded hexagram, not in its visible top
+    for (let d = h.closest('details:not([open])'); d; d = d.parentElement.closest('details:not([open])')) if (!$('summary', d).contains(h)) return true;
+    return false;
+  };
   const spy = () => {
     queued = false;
-    let k = heads[0]?.id === 'top' ? 0 : -1; heads.forEach((h, i) => { if (!tucked(h) && h.getBoundingClientRect().top < 130) k = i; });
+    let k = heads[0]?.id === 'top' ? 0 : -1; heads.forEach((h, i) => { if (!tucked(h) && h.getBoundingClientRect().top < 92) k = i; });
     for (const nav of document.querySelectorAll('.toc')) nav.querySelectorAll('a').forEach((a, i) => (i === k ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
   };
   on(window, 'scroll', () => { if (!queued) { queued = true; requestAnimationFrame(spy); } }, { passive: true });
