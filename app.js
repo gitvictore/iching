@@ -1,5 +1,5 @@
 // Draws one reading. `reading` comes from buildReading(), `t` from i18n/<lang>.json, `defs` from i18n/definitions.<lang>.json.
-import { render } from './md.js?v=my1k2dv4';
+import { render } from './md.js?v=my1k7n8b';
 
 // Listeners belong to the reading on screen and go away when the next one is drawn.
 let life = new AbortController();
@@ -60,6 +60,9 @@ export function focusNote({ focus, primary, result }, t) {
   return (t.focus[focus.say] || '').replace(/\{(\w+)\}/g, (_, k) => ({ line, Line: line.charAt(0).toUpperCase() + line.slice(1), n: lead.n, title: lead.title })[k]);
 }
 
+// A hexagram's own line in the contents list; its authors sit under it
+export const tocHexagram = (id, n, title) => ({ id, text: `${n} · ${title}`, depth: 0, hexagram: true });
+
 // The Chinese name, small, on its own line under the hexagram's name: "大畜 Ta Ch’u"
 export const chinese = ({ han, pinyin }, tag = 'p') => (han ? `<${tag} class="pinyin"><span class="han" lang="zh" aria-hidden="true">${han}</span> ${esc(pinyin)}</${tag}>` : '');
 
@@ -75,7 +78,7 @@ export function show(reading, t, defs, opts = {}) {
   const asked = [opts.question && t.yourQuestion, opts.when].filter(Boolean).join(' · ');
   $('.hero').innerHTML = (asked ? `<p class="question"><b>${esc(asked)}</b>${esc(opts.question || '')}</p>` : '') +
     (result ? '<div class="pair"><div class="from">' : '') + hexagram(values, typeof focus.star === 'number' ? focus.star : null, spoken(primary, values)) +
-    `<div><h1 id="top"><span>${primary.n}</span>${esc(primary.title)}${focus.lead === 'cast' ? star : ''}</h1>${chinese(primary)}</div>` +
+    `<div><h1 id="top" tabindex="-1"><span>${primary.n}</span>${esc(primary.title)}${focus.lead === 'cast' ? star : ''}</h1>${chinese(primary)}</div>` +
     // What the changing lines turn it into. It leads to that hexagram's own section, further down.
     (result ? `</div><svg class="arrow" viewBox="0 0 24 24" role="img" aria-label="${esc(t.becomes)}"><path d="M3 12h17m-6-6 6 6-6 6"/></svg>
       <a class="to" href="#result-title">${hexagram(bits, focus.resultStar || null, spoken(result, bits))}<span class="name"><span>${result.n}</span>${esc(result.title)}${focus.lead === 'result' ? star : ''}</span>${chinese(result, 'span')}</a></div>` : '') +
@@ -84,7 +87,7 @@ export function show(reading, t, defs, opts = {}) {
   const main = render(reading.main, 'm');
   const whole = (h) => (opts.whole ? `<p class="whole"><a href="${opts.whole(h.n)}">${esc(t.whole.replace('{name}', `${h.n} · ${h.title}`))}</a></p>` : '');
   $('#main').innerHTML = main.html + whole(primary);
-  const toc = [...main.toc];
+  const toc = [tocHexagram('top', primary.n, primary.title), ...main.toc];
   $('#result').innerHTML = '';
   if (result) {
     const r = render(result.text, 'r', 1);
@@ -92,7 +95,7 @@ export function show(reading, t, defs, opts = {}) {
       <h2 id="result-title"><span>${esc(t.resulting)}</span>${result.n} · ${esc(result.title)}${focus.lead === 'result' ? star : ''}${chinese(result, 'span')}</h2>
       <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
       <p>${esc(reading.leads ? t.resultingLeads : reading.both ? t.resultingBoth : t.resultingNote)}</p></summary><div class="body">${r.html}${whole(result)}</div></details>`;
-    toc.push({ id: 'result-title', text: `${result.n} · ${result.title}`, depth: 0 });
+    toc.push(tocHexagram('result-title', result.n, result.title));
   }
   finish(toc, t, defs, opts);
   if (result) on($('.hero .to'), 'click', (e) => { e.preventDefault(); jump('result-title'); });
@@ -178,14 +181,15 @@ function define(t, defs, { draft, link }) {
 export function jump(id, behavior = 'auto') {
   const h = document.getElementById(id);
   for (let d = h.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
-  h.scrollIntoView({ behavior }); h.focus({ preventScroll: true });
+  if (id === 'top') scrollTo({ top: 0, behavior }); else h.scrollIntoView({ behavior });      // the drawing is above the name
+  h.focus({ preventScroll: true });
 }
 
 function contents(toc, t) {
   const wide = matchMedia('(min-width: 960px)'), wrap = $('.wrap'), dialog = $('dialog'), btn = $('#toc');
   const name = (x) => (/ LINE/.test(x.text) ? x.text[0] + x.text.slice(1).toLowerCase() : x.text);
   toc = toc.filter((x) => x.depth < 3);
-  const list = `<ol>${toc.map((x) => `<li class="t${x.depth}"><a href="#${x.id}"><span>${esc(name(x))}${x.star ? ` <span class="star" aria-label="${esc(t.focusLine)}">★</span>` : ''}</span></a></li>`).join('')}</ol>`;
+  const list = `<ol${toc.some((x) => x.hexagram) ? ' class="under"' : ''}>${toc.map((x) => `<li class="${x.hexagram ? 'th' : `t${x.depth}`}"><a href="#${x.id}"><span>${esc(name(x))}${x.star ? ` <span class="star" aria-label="${esc(t.focusLine)}">★</span>` : ''}</span></a></li>`).join('')}</ol>`;
   for (const nav of document.querySelectorAll('.toc')) { nav.innerHTML = list; nav.setAttribute('aria-label', t.contents); }
   $('dialog').setAttribute('aria-label', t.contents);
   $('dialog span').textContent = t.contents; $('dialog button').textContent = t.close;
@@ -208,7 +212,7 @@ function contents(toc, t) {
   const tucked = (h) => h.closest('details:not([open])') && !h.closest('summary');      // inside a folded author
   const spy = () => {
     queued = false;
-    let k = -1; heads.forEach((h, i) => { if (!tucked(h) && h.getBoundingClientRect().top < 130) k = i; });
+    let k = heads[0]?.id === 'top' ? 0 : -1; heads.forEach((h, i) => { if (!tucked(h) && h.getBoundingClientRect().top < 130) k = i; });
     for (const nav of document.querySelectorAll('.toc')) nav.querySelectorAll('a').forEach((a, i) => (i === k ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
   };
   on(window, 'scroll', () => { if (!queued) { queued = true; requestAnimationFrame(spy); } }, { passive: true });
