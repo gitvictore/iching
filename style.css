@@ -45,6 +45,16 @@ main{width:100%;max-width:680px;margin:0 auto}
 h1{margin:0;font-size:clamp(32px,5vw,42px);font-weight:650;letter-spacing:-.015em;line-height:1.1}
 h1 span:first-child{display:block;font-size:18px;font-weight:500;letter-spacing:0;color:var(--soft);margin-bottom:6px}
 .pinyin{color:var(--soft);margin:6px 0 0}
+/* A reading with changing lines: the hexagram and what it turns into, side by side. Both drawings are the same size. */
+.pair{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr);gap:0 20px;align-items:start}
+.pair .hexagram{width:auto;height:clamp(118px,20vw,170px);margin-bottom:18px}
+.pair h1,.pair .name{font-size:clamp(23px,3.4vw,30px);font-weight:650;letter-spacing:-.015em;line-height:1.15;overflow-wrap:break-word}
+.pair .name{display:block}
+.pair h1 span:first-child,.pair .name>span:first-child{display:block;font-size:17px;font-weight:500;letter-spacing:0;color:var(--soft);margin-bottom:4px}
+.pair .pinyin{display:block;margin-top:6px}
+.pair .to{color:inherit;text-decoration:none}
+.pair .name .star{font-size:.72em}
+.pair .arrow{width:24px;height:clamp(118px,20vw,170px);fill:none;stroke:var(--soft);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .focus{grid-column:1/-1;margin:6px 0 0;color:var(--ink)}
 .star{color:var(--gold)}
 .bar{fill:currentColor}.mark{fill:none;stroke:currentColor;stroke-width:2}
@@ -117,6 +127,8 @@ dialog nav a{padding-block:11px;font-size:16px}
  .hero svg{width:min(58vw,236px)}
  h1,.pinyin{grid-column:1/-1}
  h1{font-size:33px}.pinyin{margin-top:-14px}
+ .hero>.pair{display:grid}.pair{gap:0 12px;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr)}.pair .arrow{width:20px}
+ .pair .hexagram,.pair .arrow{height:min(27vw,118px)}.pair h1,.pair .name{font-size:min(5vw,21px)}
  header .label{display:none}
  .d0{font-size:27px}
  .result>summary{gap:4px 14px;padding:16px}.result>summary p{grid-column:1/4;margin-top:10px}.result>summary .hexagram{grid-row:1;width:54px}

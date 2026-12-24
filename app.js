@@ -1,5 +1,5 @@
 // Draws one reading. `reading` comes from buildReading(), `t` from i18n/<lang>.json, `defs` from i18n/definitions.<lang>.json.
-import { render } from './md.js?v=my0d1a4o';
+import { render } from './md.js?v=my1k2dv4';
 
 // Listeners belong to the reading on screen and go away when the next one is drawn.
 let life = new AbortController();
@@ -69,10 +69,16 @@ export function show(reading, t, defs, opts = {}) {
   const spoken = (h, vals) => t.drawing.replace('{n}', h.n).replace('{title}', h.title) + ' ' +
     vals.map((v) => (v % 2 ? t.solid : t.broken) + (v === 6 || v === 9 ? `, ${t.changing}` : '')).join('; ') + '.';
 
+  const bits = result && [...result.bits].map((b) => (b === '1' ? 7 : 8));
+
   $('header b').innerHTML = `<a href="#/">${esc(t.site)}</a><span>${esc(reading.cast)}</span>`;
   const asked = [opts.question && t.yourQuestion, opts.when].filter(Boolean).join(' · ');
-  $('.hero').innerHTML = (asked ? `<p class="question"><b>${esc(asked)}</b>${esc(opts.question || '')}</p>` : '') + hexagram(values, typeof focus.star === 'number' ? focus.star : null, spoken(primary, values)) +
+  $('.hero').innerHTML = (asked ? `<p class="question"><b>${esc(asked)}</b>${esc(opts.question || '')}</p>` : '') +
+    (result ? '<div class="pair"><div class="from">' : '') + hexagram(values, typeof focus.star === 'number' ? focus.star : null, spoken(primary, values)) +
     `<div><h1 id="top"><span>${primary.n}</span>${esc(primary.title)}${focus.lead === 'cast' ? star : ''}</h1>${chinese(primary)}</div>` +
+    // What the changing lines turn it into. It leads to that hexagram's own section, further down.
+    (result ? `</div><svg class="arrow" viewBox="0 0 24 24" role="img" aria-label="${esc(t.becomes)}"><path d="M3 12h17m-6-6 6 6-6 6"/></svg>
+      <a class="to" href="#result-title">${hexagram(bits, focus.resultStar || null, spoken(result, bits))}<span class="name"><span>${result.n}</span>${esc(result.title)}${focus.lead === 'result' ? star : ''}</span>${chinese(result, 'span')}</a></div>` : '') +
     `<p class="focus">${esc(focusNote(reading, t)).replace(/^★/, '<span class="star">★</span>')}</p>`;
 
   const main = render(reading.main, 'm');
@@ -81,7 +87,7 @@ export function show(reading, t, defs, opts = {}) {
   const toc = [...main.toc];
   $('#result').innerHTML = '';
   if (result) {
-    const r = render(result.text, 'r', 1), bits = [...result.bits].map((b) => (b === '1' ? 7 : 8));
+    const r = render(result.text, 'r', 1);
     $('#result').innerHTML = `<details class="result${reading.leads ? ' leads" open' : '"'}><summary>${hexagram(bits, focus.resultStar || null, spoken(result, bits))}
       <h2 id="result-title"><span>${esc(t.resulting)}</span>${result.n} · ${esc(result.title)}${focus.lead === 'result' ? star : ''}${chinese(result, 'span')}</h2>
       <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
@@ -89,6 +95,7 @@ export function show(reading, t, defs, opts = {}) {
     toc.push({ id: 'result-title', text: `${result.n} · ${result.title}`, depth: 0 });
   }
   finish(toc, t, defs, opts);
+  if (result) on($('.hero .to'), 'click', (e) => { e.preventDefault(); jump('result-title'); });
 }
 
 // Each author folds. What you fold stays folded on this device, in both hexagrams.
