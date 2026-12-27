@@ -9,6 +9,7 @@ export function inline(s) {
   const keep = (html) => `\u0001${kept.push(html) - 1}\u0002`;
   s = s.replace(/\\([\\*_\[\]=#>~`.-])/g, (_, c) => keep(esc(c)));           // backslash escapes, such as \[the Door\]
   s = s.replace(/<(\/?)(u|sup|sub)>/g, (tag) => keep(tag));
+  s = s.replace(/ (?=[\u4dc0-\u4dff])/g, '\u00a0');                          // a hexagram symbol stays with its name
   s = s.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, to, label) => {
     const href = links.to(to), text = esc(label || to);
     return keep(href ? `<a href="${esc(href)}" data-note="${esc(to)}">${text}</a>` : text);

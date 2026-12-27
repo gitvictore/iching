@@ -160,8 +160,15 @@ export function chineseName(md, n) {
   return { han, pinyin };
 }
 
-// The name an author gives the hexagram. The Chinese name is shown once, at the top of the page.
+// The name an author gives the hexagram, followed by its symbol, as in the templates.
+// The Chinese name is shown once, at the top of the page.
 export function nameLine(md, n) {
+  const line = plainNameLine(md, n);
+  const symbol = String.fromCodePoint(0x4DC0 + n - 1);
+  return line.includes(symbol) ? line : line.replace(/^(\*\*.+?)\*\*/, `$1 ${symbol}**`);
+}
+
+function plainNameLine(md, n) {
   const fm = (md.match(/^---\n([\s\S]*?)\n---/) || [, ''])[1];
   if (/walker_title:/.test(fm)) {
     const line = walkerLine(md, n);
