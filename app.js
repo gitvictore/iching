@@ -1,5 +1,5 @@
 // Draws one reading. `reading` comes from buildReading(), `t` from i18n/<lang>.json, `defs` from i18n/definitions.<lang>.json.
-import { render } from './md.js?v=my69meis';
+import { render } from './md.js?v=myakejl5';
 
 // Listeners belong to the reading on screen and go away when the next one is drawn.
 let life = new AbortController();
@@ -10,8 +10,8 @@ export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 
 // `values` run from the bottom up: 6 to 9, or 0 for a line not cast yet
-export function hexagram(values, star, label, room = false) {
-  const marked = room || values.some((v) => v === 6 || v === 9) || star;
+export function hexagram(values, star, label, room = false, also = null) {
+  const marked = room || values.some((v) => v === 6 || v === 9) || star || also;
   let o = '';
   values.forEach((v, i) => {
     const y = (5 - i) * 21 + 4;
@@ -20,6 +20,7 @@ export function hexagram(values, star, label, room = false) {
     if (v === 9) o += `<circle class="mark" cx="150" cy="${y + 6.5}" r="5.6"/>`;
     if (v === 6) o += `<path class="mark" d="M145 ${y + 1.5}l10 10m0-10l-10 10"/>`;
     if (star === i + 1) o += `<text class="hex-star" x="${v === 6 || v === 9 ? 163 : 142}" y="${y + 12.5}">★</text>`;
+    if (also === i + 1) o += `<circle class="hex-also" cx="${v === 6 || v === 9 ? 171 : 150}" cy="${y + 6.5}" r="3.4"/>`;
   });
   return `<svg class="hexagram" viewBox="0 0 ${marked ? 182 : 132} 126" role="img" aria-label="${esc(label)}">${o}</svg>`;
 }
@@ -42,6 +43,7 @@ function finish(toc, t, defs, opts) {
   authors(t);
   define(t, defs, opts);
   for (const s of document.querySelectorAll('main .star[aria-label="focus line"]')) s.setAttribute('aria-label', t.focusLine);
+  for (const s of document.querySelectorAll('main .star[aria-label="read too"]')) s.setAttribute('aria-label', t.readToo);
   for (const a of document.querySelectorAll('#main a')) if (a.textContent === '→ DeKorne’s full note') a.textContent = t.fullNote;
   if (t.booksIn && $('.author,div.note,.terms,.chapters')) $('#main').insertAdjacentHTML('afterbegin', `<p class="in">${esc(t.booksIn)}</p>`);
   contents(toc, t);
@@ -68,7 +70,8 @@ export const chinese = ({ han, pinyin }, tag = 'p') => (han ? `<${tag} class="pi
 
 export function show(reading, t, defs, opts = {}) {
   bare(t);
-  const { primary, result, values, focus } = reading, star = ` <span class="star" role="img" aria-label="${esc(t.leads)}">★</span>`;
+  const { primary, result, values, focus } = reading, star = ` <span class="star" role="img" aria-label="${esc(t.leads)}">★</span>`, dot = ` <span class="star also" role="img" aria-label="${esc(t.readToo)}">•</span>`;
+  const mark = (which) => (!focus.lead ? '' : focus.lead === which ? star : dot);   // two judgments to read: one leads
   const spoken = (h, vals) => t.drawing.replace('{n}', h.n).replace('{title}', h.title) + ' ' +
     vals.map((v) => (v % 2 ? t.solid : t.broken) + (v === 6 || v === 9 ? `, ${t.changing}` : '')).join('; ') + '.';
 
@@ -77,11 +80,11 @@ export function show(reading, t, defs, opts = {}) {
   $('header b').innerHTML = `<a href="#/">${esc(t.site)}</a><span>${esc(reading.cast)}</span>`;
   const asked = [opts.question && t.yourQuestion, opts.when].filter(Boolean).join(' · ');
   $('.hero').innerHTML = (asked ? `<p class="question"><b>${esc(asked)}</b>${esc(opts.question || '')}</p>` : '') +
-    (result ? '<div class="pair"><div class="from">' : '') + hexagram(values, typeof focus.star === 'number' ? focus.star : null, spoken(primary, values)) +
-    `<div><h1 id="top" tabindex="-1"><span>${primary.n}</span>${esc(primary.title)}${focus.lead === 'cast' ? star : ''}</h1>${chinese(primary)}</div>` +
+    (result ? '<div class="pair"><div class="from">' : '') + hexagram(values, typeof focus.star === 'number' ? focus.star : null, spoken(primary, values), false, focus.also) +
+    `<div><h1 id="top" tabindex="-1"><span>${primary.n}</span>${esc(primary.title)}${mark('cast')}</h1>${chinese(primary)}</div>` +
     // What the changing lines turn it into. It leads to that hexagram's own section, further down.
     (result ? `</div><svg class="arrow" viewBox="0 0 24 24" role="img" aria-label="${esc(t.becomes)}"><path d="M3 12h17m-6-6 6 6-6 6"/></svg>
-      <a class="to" href="#result-title">${hexagram(bits, focus.resultStar || null, spoken(result, bits))}<span class="name"><span>${result.n}</span>${esc(result.title)}${focus.lead === 'result' ? star : ''}</span>${chinese(result, 'span')}</a></div>` : '') +
+      <a class="to" href="#result-title">${hexagram(bits, focus.resultStar || null, spoken(result, bits), false, focus.resultAlso)}<span class="name"><span>${result.n}</span>${esc(result.title)}${mark('result')}</span>${chinese(result, 'span')}</a></div>` : '') +
     `<p class="focus">${esc(focusNote(reading, t)).replace(/^★/, '<span class="star">★</span>')}</p>`;
 
   const main = render(reading.main, 'm');
@@ -91,8 +94,8 @@ export function show(reading, t, defs, opts = {}) {
   $('#result').innerHTML = '';
   if (result) {
     const r = render(result.text, 'r', 1);
-    $('#result').innerHTML = `<details class="result${reading.leads ? ' leads" open' : '"'}><summary>${hexagram(bits, focus.resultStar || null, spoken(result, bits))}
-      <h2 id="result-title"><span>${esc(t.resulting)}</span>${result.n} · ${esc(result.title)}${focus.lead === 'result' ? star : ''}${chinese(result, 'span')}</h2>
+    $('#result').innerHTML = `<details class="result${reading.leads ? ' leads" open' : '"'}><summary>${hexagram(bits, focus.resultStar || null, spoken(result, bits), false, focus.resultAlso)}
+      <h2 id="result-title"><span>${esc(t.resulting)}</span>${result.n} · ${esc(result.title)}${mark('result')}${chinese(result, 'span')}</h2>
       <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
       <p>${esc(reading.leads ? t.resultingLeads : reading.both ? t.resultingBoth : t.resultingNote)}</p></summary><div class="body">${r.html}${whole(result)}</div></details>`;
     toc.push(tocHexagram('result-title', result.n, result.title), ...r.toc);
@@ -189,7 +192,7 @@ function contents(toc, t) {
   const wide = matchMedia('(min-width: 960px)'), wrap = $('.wrap'), dialog = $('dialog'), btn = $('#toc');
   const name = (x) => (/ LINE/.test(x.text) ? x.text[0] + x.text.slice(1).toLowerCase() : x.text);
   toc = toc.filter((x) => x.depth < 3);
-  const list = `<ol${toc.some((x) => x.hexagram) ? ' class="under"' : ''}>${toc.map((x) => `<li class="${x.hexagram ? 'th' : `t${x.depth}`}"><a href="#${x.id}"><span>${esc(name(x))}${x.star ? ` <span class="star" aria-label="${esc(t.focusLine)}">★</span>` : ''}</span></a></li>`).join('')}</ol>`;
+  const list = `<ol${toc.some((x) => x.hexagram) ? ' class="under"' : ''}>${toc.map((x) => `<li class="${x.hexagram ? 'th' : `t${x.depth}`}"><a href="#${x.id}"><span>${esc(name(x))}${x.star ? ` <span class="star" aria-label="${esc(t.focusLine)}">★</span>` : x.also ? ` <span class="star also" aria-label="${esc(t.readToo)}">•</span>` : ''}</span></a></li>`).join('')}</ol>`;
   for (const nav of document.querySelectorAll('.toc')) { nav.innerHTML = list; nav.setAttribute('aria-label', t.contents); }
   $('dialog').setAttribute('aria-label', t.contents);
   $('dialog span').textContent = t.contents; $('dialog button').textContent = t.close;

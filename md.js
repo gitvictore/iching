@@ -67,17 +67,17 @@ function draw(b) {
 }
 
 // A hexagram or a reading: each ### is an author, which folds, with the sections inside.
-// `prefix` keeps heading ids apart when two texts share a page. Returns { html, toc: [{ id, text, depth, star }] }.
+// `prefix` keeps heading ids apart when two texts share a page. Returns { html, toc: [{ id, text, depth, star, also }] }.
 export function render(md, prefix, shift = 0) {
   const toc = [], html = [];
   let open = false, author = '';
   for (const b of parse(md.split('\n'))) {
     if (b.t !== 'h' || b.level < 3) { html.push(draw(b)); continue; }
-    const depth = b.level - 3, star = / ★$/.test(b.text), text = b.text.replace(/ ★$/, ''), id = `${prefix}-${toc.length + 1}`;
+    const depth = b.level - 3, star = / ★$/.test(b.text), also = / •$/.test(b.text), text = b.text.replace(/ [★•]$/, ''), id = `${prefix}-${toc.length + 1}`;
     if (depth === 0) { author = text; html.push(`${open ? '</details>' : ''}<details class="author" data-author="${esc(text)}" open><summary>`); open = true; }
-    toc.push({ id, text, depth, star, author });
+    toc.push({ id, text, depth, star, also, author });
     const n = Math.min(6, 2 + shift + depth);
-    html.push(`<h${n} id="${id}" class="d${depth}" tabindex="-1">${esc(text)}${star ? ' <span class="star" role="img" aria-label="focus line">★</span>' : ''}</h${n}>`);
+    html.push(`<h${n} id="${id}" class="d${depth}" tabindex="-1">${esc(text)}${star ? ' <span class="star" role="img" aria-label="focus line">★</span>' : also ? ' <span class="star also" role="img" aria-label="read too">•</span>' : ''}</h${n}>`);
     if (depth === 0) html.push('<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>');
   }
   return { html: html.join('\n') + (open ? '</details>' : ''), toc };

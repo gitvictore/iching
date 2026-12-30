@@ -102,17 +102,17 @@ export function castFromValues(values) {               // [bottom..top] of 6/7/8
   const changing = values.map((v, i) => (v === 6 || v === 9 ? i + 1 : 0)).filter(Boolean);
   return [hex, ...changing].join('.');
 }
-// Which text to weigh most (★), and `say`: the note's name in the language file's "focus" list, with the line it speaks of.
+// Which text to weigh most (★), the other line to read (`also`, •), and `say`: the note's name in the language file's "focus" list, with the line it speaks of.
 function focusPlan(hex, lines) {
   const n = lines.length;
   const still = [1, 2, 3, 4, 5, 6].filter((k) => !lines.includes(k));
   switch (n) {
     case 0: return { say: 'none' };
     case 1: return { star: lines[0], say: 'one', line: lines[0] };
-    case 2: return { star: lines[1], say: 'two', line: lines[1] };
+    case 2: return { star: lines[1], also: lines[0], say: 'two', line: lines[1] };
     // Zhu Xi gives the lead to the cast hexagram when line 1 is among the three, and otherwise to the resulting one
     case 3: return { lead: lines.includes(1) ? 'cast' : 'result', say: 'three' };
-    case 4: return { resultStar: still[0], resultLines: still, say: 'four', line: still[0] };
+    case 4: return { resultStar: still[0], resultAlso: still[1], resultLines: still, say: 'four', line: still[0] };
     case 5: return { resultStar: still[0], resultLines: still, say: 'five', line: still[0] };
     default: return hex <= 2 ? { star: 'ALL', say: 'allLines' } : { say: 'all' };
   }
@@ -256,7 +256,7 @@ function withTrigrams(text, trig) {
 }
 
 // DeKorne: his summary (or whole essay) on the hexagram, then the Notes and Paraphrases of each changing line.
-function dekorneBlock(md, lines, allSix, star = null) {
+function dekorneBlock(md, lines, allSix, star = null, also = null) {
   const out = [];
   const notes = section(md, 'Notes and Paraphrases', 4);
   if (notes && SETTINGS.dekorneEssay === true) out.push('#### Notes and Paraphrases\n' + notes);
@@ -265,20 +265,31 @@ function dekorneBlock(md, lines, allSix, star = null) {
     const link = SETTINGS.dekorneEssay === 'link' ? `\n\n[[${SETTINGS.dekornePath(+((md.match(/^hexagram:\s*(\d+)/m) || [])[1])).replace(/\.md$/, '')}#Notes and Paraphrases|→ DeKorne’s full note]]` : '';
     if (keep.length || link) out.push('#### Summary\n' + keep.join('\n\n') + link);
   }
-  if (SETTINGS.dekorneLineNotes && lines.length) {
-    const wanted = lines.map((n) => `${ORD[n - 1]} LINE`);
-    if (allSix && section(md, 'Special Note', 4)) wanted.push('Special Note');
-    const starred = star === 'ALL' ? 'Special Note' : star ? `${ORD[star - 1]} LINE` : null;
-    const entries = wanted.map((t) => {
-      const body = t === 'Special Note' ? section(md, t, 4) : section(section(md, t, 5) || '', 'Notes and Paraphrases', 6);
-      return `##### ${t === 'Special Note' ? 'ALL LINES' : t}${t === starred ? ' ★' : ''}\n${body || '*(not found in source note)*'}`;
-    });
-    out.push('#### Lines\n' + entries.join('\n'));
-  }
+  const lineNotes = dekorneLines(md, lines, allSix, star, also);
+  if (lineNotes) out.push(lineNotes);
   return out.join('\n');
 }
 
-function block(md, parts, lines, allSix, star = null, notes = null) {
+// DeKorne's notes for the given lines, under the main or the resulting hexagram
+function dekorneLines(md, lines, allSix, star = null, also = null) {
+  if (!SETTINGS.dekorneLineNotes || !lines.length) return '';
+  const wanted = lines.map((n) => `${ORD[n - 1]} LINE`);
+  if (allSix && section(md, 'Special Note', 4)) wanted.push('Special Note');
+  const entries = wanted.map((t) => {
+    const body = t === 'Special Note' ? section(md, t, 4) : section(section(md, t, 5) || '', 'Notes and Paraphrases', 6);
+    const name = t === 'Special Note' ? 'ALL LINES' : t;
+    return `##### ${name}${lineMark(name, star, also)}\n${body || '*(not found in source note)*'}`;
+  });
+  return '#### Lines\n' + entries.join('\n');
+}
+
+// After a line's heading: ★ for the line that leads, • for the other line to read
+function lineMark(heading, star, also) {
+  if (heading === (star === 'ALL' ? 'ALL LINES' : star ? `${ORD[star - 1]} LINE` : null)) return ' ★';
+  return also && heading === `${ORD[also - 1]} LINE` ? ' •' : '';
+}
+
+function block(md, parts, lines, allSix, star = null, notes = null, also = null) {
   const out = [];
   for (const p of parts) {
     const s = section(md, p, 4);
@@ -287,11 +298,10 @@ function block(md, parts, lines, allSix, star = null, notes = null) {
   if (lines.length) {
     const wanted = lines.map((n) => `${ORD[n - 1]} LINE`);
     if (allSix && section(md, 'ALL LINES', 5)) wanted.push('ALL LINES');
-    const starred = star === 'ALL' ? 'ALL LINES' : star ? `${ORD[star - 1]} LINE` : null;
     const entries = wanted.map((t) => {
       const n = ORD.indexOf(t.replace(' LINE', '')) + 1;
       const lineNotes = notes && n > 0 && notes.lines[n] ? '\n\n' + noteText(notes.lines[n]) : '';
-      return `##### ${t}${t === starred ? ' ★' : ''}\n${hatcherLabel(section(md, t, 5) || '*(not found in source note)*')}${lineNotes}`;
+      return `##### ${t}${lineMark(t, star, also)}\n${hatcherLabel(section(md, t, 5) || '*(not found in source note)*')}${lineNotes}`;
     });
     out.push('#### Lines\n' + entries.join('\n'));
   }
@@ -320,29 +330,30 @@ export async function buildReading(castText, read, given = null) {
   // a typed cast is drawn from its hexagram and changing lines (changing yang = 9, changing yin = 6)
   const values = given || linesOf(hex).split('').map((b, i) => (b === '1' ? (lines.includes(i + 1) ? 9 : 7) : (lines.includes(i + 1) ? 6 : 8)));
   const out = [];
-  if (walker) out.push(`### Walker\n${nameLine(walker, hex)}\n` + block(stripElements(walker), SETTINGS.walkerParts, primaryLines, allSix, focus.star));
-  if (reifler) out.push(`### Reifler\n${nameLine(reifler, hex)}\n` + block(reifler, SETTINGS.reiflerParts, primaryLines, allSix, focus.star));
+  if (walker) out.push(`### Walker\n${nameLine(walker, hex)}\n` + block(stripElements(walker), SETTINGS.walkerParts, primaryLines, allSix, focus.star, null, focus.also));
+  if (reifler) out.push(`### Reifler\n${nameLine(reifler, hex)}\n` + block(reifler, SETTINGS.reiflerParts, primaryLines, allSix, focus.star, null, focus.also));
   const trig = hatcher && SETTINGS.hatcherTrigrams ? await trigramSection(hex, read) : '';
   if (hatcher) out.push(`### Hatcher\n${nameLine(hatcher, hex)}\n` +
-    withTrigrams(block(hatcher, SETTINGS.hatcherParts, primaryLines, allSix, focus.star, SETTINGS.hatcherNotes ? hatcherNotes(hatcher) : null), trig) +
+    withTrigrams(block(hatcher, SETTINGS.hatcherParts, primaryLines, allSix, focus.star, SETTINGS.hatcherNotes ? hatcherNotes(hatcher) : null, focus.also), trig) +
     (SETTINGS.hatcherQuotations && quotations(hatcher) ? '\n' + quotations(hatcher) : ''));
   const dekorne = SETTINGS.dekorne ? await read(SETTINGS.dekornePath(hex)) : null;
-  if (dekorne) out.push(`### DeKorne\n${nameLine(dekorne, hex)}\n` + dekorneBlock(dekorne, primaryLines, allSix, focus.star));
+  if (dekorne) out.push(`### DeKorne\n${nameLine(dekorne, hex)}\n` + dekorneBlock(dekorne, primaryLines, allSix, focus.star, focus.also));
 
   if (result && (SETTINGS.resultingReiflerParts.length || SETTINGS.resultingHatcherParts.length)) {
     out.push(`## Resulting hexagram: ${result}`);
     const w2 = await read(SETTINGS.walkerPath(result));
-    if (w2 && SETTINGS.resultingWalkerParts.length) out.push(`### Walker\n${nameLine(w2, result)}\n` + block(stripElements(w2), SETTINGS.resultingWalkerParts, focus.resultLines || [], false, focus.resultStar));
+    if (w2 && SETTINGS.resultingWalkerParts.length) out.push(`### Walker\n${nameLine(w2, result)}\n` + block(stripElements(w2), SETTINGS.resultingWalkerParts, focus.resultLines || [], false, focus.resultStar, null, focus.resultAlso));
     const r2 = await read(SETTINGS.reiflerPath(result));
     const h2 = await read(SETTINGS.hatcherPath(result));
-    if (r2 && SETTINGS.resultingReiflerParts.length) out.push(`### Reifler\n${nameLine(r2, result)}\n` + block(r2, SETTINGS.resultingReiflerParts, focus.resultLines || [], false, focus.resultStar));
+    if (r2 && SETTINGS.resultingReiflerParts.length) out.push(`### Reifler\n${nameLine(r2, result)}\n` + block(r2, SETTINGS.resultingReiflerParts, focus.resultLines || [], false, focus.resultStar, null, focus.resultAlso));
     if (h2 && SETTINGS.resultingHatcherParts.length) out.push(`### Hatcher\n${nameLine(h2, result)}\n` + block(h2, SETTINGS.resultingHatcherParts, focus.resultLines || [], false, focus.resultStar,
-      SETTINGS.hatcherNotes ? hatcherNotes(h2) : null) +
+      SETTINGS.hatcherNotes ? hatcherNotes(h2) : null, focus.resultAlso) +
       (SETTINGS.resultingHatcherQuotations && quotations(h2) ? '\n' + quotations(h2) : ''));
     if (!h2 && SETTINGS.resultingHatcherParts.length) out.push(`### Hatcher\n*${SETTINGS.hatcherPath(result)} could not be read.*`);
     const d2 = SETTINGS.dekorne && SETTINGS.resultingDekorneJudgment ? await read(SETTINGS.dekornePath(result)) : null;
     const dj = d2 && (d2.match(/^(?:==\S+?)?\*\*Judgment:.*$/mu) || [])[0];
-    if (dj) out.push(`### DeKorne\n${nameLine(d2, result)}\n${dj}`);
+    const dl = d2 ? dekorneLines(d2, focus.resultLines || [], false, focus.resultStar, focus.resultAlso) : '';   // the lines to read here
+    if (dj || dl) out.push(`### DeKorne\n${nameLine(d2, result)}\n${[dj, dl].filter(Boolean).join('\n\n')}`);
   }
   const tidy = (s) => s.replace(/\n{3,}/g, '\n\n').trim();
   const [main, after = ''] = out.join('\n').split(/^## Resulting hexagram: \d+$/m).map((s) => tidy(inOrder(s)));
