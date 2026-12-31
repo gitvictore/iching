@@ -1,12 +1,12 @@
 // Starts the site: asks for the password, then shows the casting page, or the reading named in the address, such as #/39.5
-import { bare, jump, show, esc } from './app.js?v=myby1ybs';
-import { browse } from './browse.js?v=myby1ybs';
-import { addresses } from './links.js?v=myby1ybs';
-import { links } from './md.js?v=myby1ybs';
-import { showCast } from './cast.js?v=myby1ybs';
-import { buildReading } from './reading.js?v=myby1ybs';
-import { add, find, showReadings, when } from './readings.js?v=myby1ybs';
-import { makeKey, openVault, remembered, remember, forget } from './vault.js?v=myby1ybs';
+import { bare, jump, show, esc } from './app.js?v=myby54hq';
+import { browse } from './browse.js?v=myby54hq';
+import { addresses } from './links.js?v=myby54hq';
+import { links } from './md.js?v=myby54hq';
+import { showCast } from './cast.js?v=myby54hq';
+import { buildReading } from './reading.js?v=myby54hq';
+import { add, find, showReadings, when } from './readings.js?v=myby54hq';
+import { makeKey, openVault, remembered, remember, forget } from './vault.js?v=myby54hq';
 
 const $ = (s) => document.querySelector(s);
 const get = async (path, opts) => { const r = await fetch(path, opts); if (!r.ok) throw new Error(`${path}: ${r.status}`); return r; };

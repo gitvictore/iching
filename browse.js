@@ -1,8 +1,8 @@
 // The pages for browsing: #/hexagrams, #/hexagrams/39/walker/first-line, #/glossary, #/glossary/danger, #/books, #/books/<chapter>/<section>
-import { chinese, esc, hexagram, showPage, tocHexagram } from './app.js?v=myby1ybs';
-import { nameOf, slug } from './links.js?v=myby1ybs';
-import { body, render, renderNote } from './md.js?v=myby1ybs';
-import { AUTHORS, chineseName, nameLine, trigramsOf, valuesOf } from './reading.js?v=myby1ybs';
+import { chinese, esc, hexagram, showPage, tocHexagram } from './app.js?v=myby54hq';
+import { nameOf, slug } from './links.js?v=myby54hq';
+import { body, render, renderNote } from './md.js?v=myby54hq';
+import { AUTHORS, chineseName, nameLine, trigramsOf, valuesOf } from './reading.js?v=myby54hq';
 
 const plain = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 

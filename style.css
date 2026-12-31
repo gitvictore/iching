@@ -93,18 +93,21 @@ blockquote p:last-child{margin:0}
 #tip p{margin:0}
 #tip small{display:block;margin-top:8px;font-size:13px;color:var(--soft)}
 
-details.result{margin-top:72px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
-details.result.leads{border:2px solid var(--gold)}
+.result{margin-top:28px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.result.leads{border:2px solid var(--gold)}
 summary{list-style:none;cursor:pointer}
-.result>summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 20px;align-items:center;padding:20px}
+:is(.result>summary,.result>.head){display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 20px;align-items:center;padding:20px}
 summary::-webkit-details-marker{display:none}
-.result>summary .hexagram{grid-row:1/3;width:62px;height:auto}
-.result>summary h2{margin:0;font-size:21px;font-weight:650}
-.result>summary h2>span:first-child{display:block;font-size:15px;font-weight:500;color:var(--soft)}
-.result>summary h2 .pinyin{display:block;font-size:15px;font-weight:400;margin:2px 0 0}
-.result>summary p{grid-column:2/4;margin:4px 0 0;font-size:15.5px;line-height:1.5;color:var(--soft)}
+:is(.result>summary,.result>.head) .hexagram{grid-row:1/3;width:62px;height:auto}
+:is(.result>summary,.result>.head) h2{margin:0;font-size:21px;font-weight:650}
+:is(.result>summary,.result>.head) h2>span:first-child{display:block;font-size:15px;font-weight:500;color:var(--soft)}
+:is(.result>summary,.result>.head) h2 .pinyin{display:block;font-size:15px;font-weight:400;margin:2px 0 0}
+:is(.result>summary,.result>.head) p{grid-column:2/4;margin:4px 0 0;font-size:15.5px;line-height:1.5;color:var(--soft)}
 summary .chev{width:22px;fill:none;stroke:var(--soft);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
 details[open]>summary .chev{transform:rotate(180deg)}
+.primary{margin-top:24px}
+.hero:has(+#main .primary){border-bottom:0;padding-bottom:0}
+.primary .head p a{color:var(--link)}
 .result .body{padding:4px 20px 16px;border-top:1px solid var(--line)}
 .result .author>summary{padding-top:22px}
 
@@ -138,14 +141,14 @@ dialog nav a{padding-block:11px;font-size:16px}
  .pair .hexagram,.pair .arrow{height:min(27vw,118px)}.pair h1,.pair .name{font-size:min(5vw,21px)}
  header .label{display:none}
  .d0{font-size:27px}
- .result>summary{gap:4px 14px;padding:16px}.result>summary p{grid-column:1/4;margin-top:10px}.result>summary .hexagram{grid-row:1;width:54px}
+ :is(.result>summary,.result>.head){gap:4px 14px;padding:16px}:is(.result>summary,.result>.head) p{grid-column:1/4;margin-top:10px}:is(.result>summary,.result>.head) .hexagram{grid-row:1;width:54px}
  .result .body{padding-inline:16px}
 }
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 mark em,em mark{color:color-mix(in srgb,var(--orange) 62%,var(--ink))}
 mark strong,strong mark{color:color-mix(in srgb,var(--purple) 72%,var(--ink))}
-h1 .star,.result>summary h2 .star{display:inline;margin:0;font-size:.72em;color:var(--gold)}
+h1 .star,:is(.result>summary,.result>.head) h2 .star{display:inline;margin:0;font-size:.72em;color:var(--gold)}
 #lock{display:none;min-height:100vh;min-height:100dvh;place-items:center;padding:24px}
 .locked #lock{display:grid}
 .locked>body>:not(#lock){display:none}

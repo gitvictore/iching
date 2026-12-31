@@ -1,5 +1,5 @@
 // Draws one reading. `reading` comes from buildReading(), `t` from i18n/<lang>.json, `defs` from i18n/definitions.<lang>.json.
-import { render } from './md.js?v=myby1ybs';
+import { render } from './md.js?v=myby54hq';
 
 // Listeners belong to the reading on screen and go away when the next one is drawn.
 let life = new AbortController();
@@ -72,6 +72,7 @@ export function show(reading, t, defs, opts = {}) {
   bare(t);
   const { primary, result, values, focus } = reading, star = ` <span class="star" role="img" aria-label="${esc(t.leads)}">★</span>`, dot = ` <span class="star also" role="img" aria-label="${esc(t.readToo)}">•</span>`;
   const mark = (which) => (!focus.lead ? '' : focus.lead === which ? star : dot);   // two judgments to read: one leads
+  const boxMark = (which) => ((which === 'result') === reading.leads ? star : focus.lead ? dot : '');   // on the two boxes, the leading one always has the star
   const spoken = (h, vals) => t.drawing.replace('{n}', h.n).replace('{title}', h.title) + ' ' +
     vals.map((v) => (v % 2 ? t.solid : t.broken) + (v === 6 || v === 9 ? `, ${t.changing}` : '')).join('; ') + '.';
 
@@ -87,21 +88,25 @@ export function show(reading, t, defs, opts = {}) {
       <a class="to" href="#result-title">${hexagram(bits, focus.resultStar || null, spoken(result, bits), false, focus.resultAlso)}<span class="name"><span>${result.n}</span>${esc(result.title)}${mark('result')}</span>${chinese(result, 'span')}</a></div>` : '') +
     `<p class="focus">${esc(focusNote(reading, t)).replace(/^★/, '<span class="star">★</span>')}</p>`;
 
-  const main = render(reading.main, 'm');
+  const main = render(reading.main, 'm', result ? 1 : 0);
   const whole = (h) => (opts.whole ? `<p class="whole"><a href="${opts.whole(h.n)}">${esc(t.whole.replace('{name}', `${h.n} · ${h.title}`))}</a></p>` : '');
-  $('#main').innerHTML = main.html + whole(primary);
+  // With changing lines there are two hexagrams to read, each in its own box. This one is always open.
+  const note = esc(reading.leads ? t.primaryBack : t.primaryLeads).replace(/\{(.+?)\}/, '<a class="to" href="#result-title">$1</a>');
+  $('#main').innerHTML = !result ? main.html + whole(primary) : `<section class="result primary${reading.leads ? '' : ' leads'}" aria-labelledby="primary-title"><div class="head">${hexagram(values.map((v) => (v % 2 ? 7 : 8)), null, spoken(primary, values))}
+      <h2 id="primary-title" tabindex="-1"><span>${esc(t.primary)}</span>${primary.n} · ${esc(primary.title)}${boxMark('cast')}${chinese(primary, 'span')}</h2>
+      <p>${note}</p></div><div class="body">${main.html}${whole(primary)}</div></section>`;
   const toc = [tocHexagram('top', primary.n, primary.title), ...main.toc];
   $('#result').innerHTML = '';
   if (result) {
     const r = render(result.text, 'r', 1);
     $('#result').innerHTML = `<details class="result${reading.leads ? ' leads" open' : '"'}><summary>${hexagram(bits, focus.resultStar || null, spoken(result, bits), false, focus.resultAlso)}
-      <h2 id="result-title"><span>${esc(t.resulting)}</span>${result.n} · ${esc(result.title)}${mark('result')}${chinese(result, 'span')}</h2>
+      <h2 id="result-title" tabindex="-1"><span>${esc(t.resulting)}</span>${result.n} · ${esc(result.title)}${boxMark('result')}${chinese(result, 'span')}</h2>
       <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
       <p>${esc(reading.leads ? t.resultingLeads : reading.both ? t.resultingBoth : t.resultingNote)}</p></summary><div class="body">${r.html}${whole(result)}</div></details>`;
     toc.push(tocHexagram('result-title', result.n, result.title), ...r.toc);
   }
   finish(toc, t, defs, opts);
-  if (result) on($('.hero .to'), 'click', (e) => { e.preventDefault(); jump('result-title'); });
+  for (const a of document.querySelectorAll('main a.to')) on(a, 'click', (e) => { e.preventDefault(); jump('result-title'); });
 }
 
 // Each author folds, in both hexagrams at once. Every page starts with all of them folded, and nothing is remembered.
