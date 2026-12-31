@@ -74,7 +74,7 @@ export function render(md, prefix, shift = 0) {
   for (const b of parse(md.split('\n'))) {
     if (b.t !== 'h' || b.level < 3) { html.push(draw(b)); continue; }
     const depth = b.level - 3, star = / ★$/.test(b.text), also = / •$/.test(b.text), text = b.text.replace(/ [★•]$/, ''), id = `${prefix}-${toc.length + 1}`;
-    if (depth === 0) { author = text; html.push(`${open ? '</details>' : ''}<details class="author" data-author="${esc(text)}" open><summary>`); open = true; }
+    if (depth === 0) { author = text; html.push(`${open ? '</details>' : ''}<details class="author" data-author="${esc(text)}"><summary>`); open = true; }
     toc.push({ id, text, depth, star, also, author });
     const n = Math.min(6, 2 + shift + depth);
     html.push(`<h${n} id="${id}" class="d${depth}" tabindex="-1">${esc(text)}${star ? ' <span class="star" role="img" aria-label="focus line">★</span>' : also ? ' <span class="star also" role="img" aria-label="read too">•</span>' : ''}</h${n}>`);

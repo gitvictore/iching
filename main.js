@@ -1,12 +1,12 @@
 // Starts the site: asks for the password, then shows the casting page, or the reading named in the address, such as #/39.5
-import { bare, jump, show, esc } from './app.js?v=mybxtsim';
-import { browse } from './browse.js?v=mybxtsim';
-import { addresses } from './links.js?v=mybxtsim';
-import { links } from './md.js?v=mybxtsim';
-import { showCast } from './cast.js?v=mybxtsim';
-import { buildReading } from './reading.js?v=mybxtsim';
-import { add, find, showReadings, when } from './readings.js?v=mybxtsim';
-import { makeKey, openVault, remembered, remember, forget } from './vault.js?v=mybxtsim';
+import { bare, jump, show, esc } from './app.js?v=myby1ybs';
+import { browse } from './browse.js?v=myby1ybs';
+import { addresses } from './links.js?v=myby1ybs';
+import { links } from './md.js?v=myby1ybs';
+import { showCast } from './cast.js?v=myby1ybs';
+import { buildReading } from './reading.js?v=myby1ybs';
+import { add, find, showReadings, when } from './readings.js?v=myby1ybs';
+import { makeKey, openVault, remembered, remember, forget } from './vault.js?v=myby1ybs';
 
 const $ = (s) => document.querySelector(s);
 const get = async (path, opts) => { const r = await fetch(path, opts); if (!r.ok) throw new Error(`${path}: ${r.status}`); return r; };
@@ -33,7 +33,7 @@ async function speak(to) {
     b.onclick = async () => {
       try { await speak(other); } catch { $('#toast').textContent = t.lock.offline; return; }
       try { localStorage.setItem('lang', other); } catch { /* private mode */ }
-      back = scrollY; await route();
+      save(); back = scrollY; await route();
     };
   }
 }
@@ -50,9 +50,12 @@ async function unlock(key) {
 
 async function route() {
   if (!vault) return;
-  const mine = ++turn, y = back; back = null;
+  const mine = ++turn, y = back, open = y === null ? null : history.state?.open; back = null;
   clearTimeout(saving);
-  const top = () => scrollTo({ top: y ?? 0, behavior: 'instant' });
+  const top = () => {                                   // back where you were, with the same authors unfolded
+    if (open) folds().forEach((d, i) => { d.open = open.includes(i); });
+    scrollTo({ top: y ?? 0, behavior: 'instant' });
+  };
   try {
     const cast = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
     if (!cast) { castPage(); return; }
@@ -91,7 +94,8 @@ addEventListener('hashchange', route);
 // Going back returns to the same place on the page
 history.scrollRestoration = 'manual';
 let saving;
-const save = () => { clearTimeout(saving); try { history.replaceState({ ...history.state, y: scrollY }, ''); } catch { /* Safari limits how often */ } };
+const folds = () => [...document.querySelectorAll('main details')];
+const save = () => { clearTimeout(saving); try { history.replaceState({ ...history.state, y: scrollY, open: folds().flatMap((d, i) => (d.open ? [i] : [])) }, ''); } catch { /* Safari limits how often */ } };
 addEventListener('popstate', (e) => { back = e.state?.y ?? null; clearTimeout(saving); });
 addEventListener('scroll', () => { clearTimeout(saving); saving = setTimeout(save, 200); }, { passive: true });
 addEventListener('click', (e) => { if (vault && e.target.closest('a[href^="#/"]')) save(); }, true);

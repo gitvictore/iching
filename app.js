@@ -1,5 +1,5 @@
 // Draws one reading. `reading` comes from buildReading(), `t` from i18n/<lang>.json, `defs` from i18n/definitions.<lang>.json.
-import { render } from './md.js?v=mybxtsim';
+import { render } from './md.js?v=myby1ybs';
 
 // Listeners belong to the reading on screen and go away when the next one is drawn.
 let life = new AbortController();
@@ -104,21 +104,17 @@ export function show(reading, t, defs, opts = {}) {
   if (result) on($('.hero .to'), 'click', (e) => { e.preventDefault(); jump('result-title'); });
 }
 
-// Each author folds. What you fold stays folded on this device, in both hexagrams.
+// Each author folds, in both hexagrams at once. Every page starts with all of them folded, and nothing is remembered.
 function authors(t) {
-  const folded = new Set((store.get('folded') || '').split(',').filter(Boolean));
   const all = [...document.querySelectorAll('.author')];
   for (const d of all) {
     const name = d.dataset.author, p = document.createElement('p');
     p.textContent = t.authors[name]; p.lang = document.documentElement.lang; d.lang = 'en';
     $('summary', d).append(p);
-    d.open = !folded.has(name);
     on($('summary', d), 'click', (e) => {
       e.preventDefault();
       const open = !d.open;
       for (const x of all) if (x.dataset.author === name) x.open = open;
-      if (open) folded.delete(name); else folded.add(name);
-      store.set('folded', [...folded].join(','));
     });
   }
 }
