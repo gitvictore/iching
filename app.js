@@ -1,5 +1,5 @@
 // Draws one reading. `reading` comes from buildReading(), `t` from i18n/<lang>.json, `defs` from i18n/definitions.<lang>.json.
-import { render } from './md.js?v=myax4zqz';
+import { render } from './md.js?v=myax93wc';
 
 // Listeners belong to the reading on screen and go away when the next one is drawn.
 let life = new AbortController();
