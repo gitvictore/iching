@@ -1,6 +1,6 @@
 // The casting page: a question, three coins tapped six times (yarrow odds), your own coins, or a typed cast.
-import { hexagram, esc } from './app.js?v=myax93wc';
-import { castFromValues, castLine, randInt } from './reading.js?v=myax93wc';
+import { hexagram, esc } from './app.js?v=myaxdltd';
+import { castFromValues, castLine, randInt } from './reading.js?v=myaxdltd';
 
 const moving = (v) => v === 6 || v === 9;
 const score = (faces) => faces.reduce((sum, heads) => sum + (heads ? 3 : 2), 0);
@@ -78,13 +78,13 @@ export function showCast(root, t, titles, open) {
       if (busy || S.vals.length === 6) return;
       if (S.mode === 'own') { S.faces[i] = !S.faces[i]; draw(); return; }
       busy = true;
-      S.faces = toss(); S.turns = S.turns.map((x, k) => x + 2 + k);         // each coin spins a little longer than the one before
+      S.faces = toss(); S.turns = S.turns.map((x) => x + 1);                 // one turn, a half more or less when the coin changes face
       S.vals.push(score(S.faces));
       $('.say').textContent = c.turning; $('.row').replaceChildren(); place();
       // Until the coins have landed they can't be pressed, so a tap never starts a toss nobody sees.
       $('.coins').classList.add('turning');
       const landed = Promise.allSettled(coins.flatMap((x) => x.getAnimations()).map((a) => a.finished));
-      Promise.race([landed, new Promise((r) => { setTimeout(r, 1500); })]).then(() => {
+      Promise.race([landed, new Promise((r) => { setTimeout(r, 800); })]).then(() => {
         busy = false;
         $('.coins').classList.remove('turning');
         if (!root.contains(b)) return;                                     // the page was left while the coins turned
