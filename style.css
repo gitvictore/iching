@@ -190,7 +190,8 @@ footer button{min-height:44px;color:var(--soft);font-size:15px;text-decoration:u
 .done .coin{cursor:default}
 .row .main{scroll-margin-bottom:84px}
 .coins{display:flex;gap:16px;justify-content:center;perspective:700px;margin:28px 0 14px}
-.coin{position:relative;width:92px;height:92px;padding:0;border-radius:50%;transform-style:preserve-3d;transition:transform .85s cubic-bezier(.2,.7,.25,1);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.coin{position:relative;width:92px;height:92px;padding:0;border-radius:50%;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.2,.7,.25,1);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.turning .coin{pointer-events:none}
 .coin:focus-visible{border-radius:50%}
 .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .face.t{transform:rotateY(180deg)}
